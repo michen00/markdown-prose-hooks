@@ -33,11 +33,11 @@ scripts.unwrap-markdown-prose-py = "markdown_prose_hooks.unwrap:main"
 
 [dependency-groups]
 dev = [
-  # Notebook dependencies, so not installed at the `requires-python` floor.
+  # Notebook dependencies, installed only above the `requires-python` floor.
   "jupyter>=1.1; python_full_version>='3.11.5'",
   "matplotlib>=3.9; python_full_version>='3.11'",
-  # So `make tidy` runs this pre-commit rather than the first one on PATH. Not
-  # installed on 3.10, which no patched filelock supports.
+  # So `make tidy` runs this pre-commit rather than the first one on PATH. The
+  # patched filelock releases need Python 3.11.
   "pre-commit>=4; python_full_version>='3.11'",
   # The first release that reads pytest.toml.
   "pytest>=9",
