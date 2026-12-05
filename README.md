@@ -5,6 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/michen00/markdown-prose-hooks?style=plastic)](https://github.com/michen00/markdown-prose-hooks/releases)
 [![PyPI](https://img.shields.io/pypi/v/markdown-prose-hooks?style=plastic)](https://pypi.org/project/markdown-prose-hooks/)
 [![Crates.io](https://img.shields.io/crates/v/markdown-prose-hooks?style=plastic)](https://crates.io/crates/markdown-prose-hooks)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Unwrap%20Markdown%20prose-blue?logo=github&style=plastic)](https://github.com/marketplace/actions/unwrap-markdown-prose)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=plastic)](https://github.com/michen00/markdown-prose-hooks/blob/main/CONTRIBUTING.md)
 [![License](https://img.shields.io/github/license/michen00/markdown-prose-hooks?style=plastic)](https://github.com/michen00/markdown-prose-hooks/blob/main/LICENSE)
 
