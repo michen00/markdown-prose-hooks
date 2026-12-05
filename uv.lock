@@ -1425,7 +1425,7 @@ wheels = [
 
 [[package]]
 name = "markdown-prose-hooks"
-version = "0.5.3"
+version = "0.5.4"
 source = { editable = "." }
 
 [package.dev-dependencies]
