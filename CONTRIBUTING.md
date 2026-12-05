@@ -143,6 +143,8 @@ make check
 git status --short      # anything listed has to be committed before the tag
 # open a pull request and let it merge, then tag the commit that landed:
 git fetch origin && git switch main && git merge --ff-only origin/main
+# preview the release notes:
+GITHUB_TOKEN="$(gh auth token)" uv run --locked --only-group release git-cliff --unreleased --tag vX.Y.Z --strip all
 git tag -s vX.Y.Z -m 'vX.Y.Z'
 git push origin vX.Y.Z
 ```
