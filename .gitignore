@@ -1,24 +1,29 @@
-###################################################################################
-# This .gitignore is composed of the following templates (retrieved 2026-09-14):
-# - https://github.com/github/gitignore/blob/main/Python.gitignore
-# - https://github.com/github/gitignore/blob/main/Rust.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Cursor.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Eclipse.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Emacs.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/SublimeText.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Vim.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-# - https://github.com/github/gitignore/blob/main/VisualStudio.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Linux.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/macOS.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Windows.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Archives.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Backup.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Diff.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/Patch.gitignore
-# - https://github.com/github/gitignore/blob/main/Global/MicrosoftOffice.gitignore
-###################################################################################
+#############################################################################################
+# This .gitignore is composed of the following templates (retrieved 2026-12-04):
+# Language / runtime / ecosystem
+# - https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Rust.gitignore
+# IDEs / editors
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Cursor.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Eclipse.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Emacs.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/JetBrains.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/SublimeText.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Vim.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/VisualStudioCode.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/VisualStudio.gitignore
+# OS / platform
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Linux.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/macOS.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Windows.gitignore
+# Tools / documents / misc artifacts
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Archives.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Backup.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Diff.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/Patch.gitignore
+# - https://raw.githubusercontent.com/github/gitignore/main/Global/MicrosoftOffice.gitignore
+# Plus local patterns from scripts/custom.gitignore
+#############################################################################################
 
 ####################
 # Python.gitignore #
@@ -87,6 +92,8 @@ cover/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
 
 # Flask stuff:
 instance/
@@ -121,7 +128,7 @@ ipython_config.py
 #   install all needed dependencies.
 # Pipfile.lock
 
-# UV
+# uv
 #   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
 #   This is especially recommended for binary packages to ensure reproducibility, and is more
 #   commonly ignored for libraries.
@@ -185,6 +192,9 @@ ENV/
 env.bak/
 venv.bak/
 
+# Conda environments
+conda-meta/
+
 # Spyder project settings
 .spyderproject
 .spyproject
@@ -192,7 +202,7 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
+# mkdocs/Zensical documentation
 /site
 
 # mypy
@@ -245,7 +255,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# End of https://github.com/github/gitignore/blob/main/Python.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore
 
 ##################
 # Rust.gitignore #
@@ -276,7 +286,7 @@ rustc-ice-*.txt
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
-# End of https://github.com/github/gitignore/blob/main/Rust.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Rust.gitignore
 
 ####################
 # Cursor.gitignore #
@@ -285,7 +295,7 @@ rustc-ice-*.txt
 .cursorignore
 .cursorindexingignore
 
-# End of https://github.com/github/gitignore/blob/main/Global/Cursor.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Cursor.gitignore
 
 #####################
 # Eclipse.gitignore #
@@ -352,7 +362,7 @@ local.properties
 # Typically, this file would be tracked if it contains build/dependency configurations:
 #.project
 
-# End of https://github.com/github/gitignore/blob/main/Global/Eclipse.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Eclipse.gitignore
 
 ###################
 # Emacs.gitignore #
@@ -410,7 +420,7 @@ flycheck_*.el
 # undo-tree
 *.~undo-tree~
 
-# End of https://github.com/github/gitignore/blob/main/Global/Emacs.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Emacs.gitignore
 
 #######################
 # JetBrains.gitignore #
@@ -504,7 +514,10 @@ http-client.private.env.json
 # Github Copilot persisted session migrations, see: https://github.com/microsoft/copilot-intellij-feedback/issues/712#issuecomment-3322062215
 .idea/**/copilot.data.migration.*.xml
 
-# End of https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
+# Kubernetes Plugin
+.idea/kubernetes/configs/kubeconfig_*
+
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/JetBrains.gitignore
 
 #########################
 # SublimeText.gitignore #
@@ -542,7 +555,7 @@ bh_unicode_properties.cache
 # https://packagecontrol.io/packages/sublime-github
 GitHub.sublime-settings
 
-# End of https://github.com/github/gitignore/blob/main/Global/SublimeText.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/SublimeText.gitignore
 
 #################
 # Vim.gitignore #
@@ -569,7 +582,7 @@ tags
 # Persistent undo
 [._]*.un~
 
-# End of https://github.com/github/gitignore/blob/main/Global/Vim.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Vim.gitignore
 
 ##############################
 # VisualStudioCode.gitignore #
@@ -587,7 +600,7 @@ tags
 # Built Visual Studio Code Extensions
 *.vsix
 
-# End of https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/VisualStudioCode.gitignore
 
 ##########################
 # VisualStudio.gitignore #
@@ -648,7 +661,7 @@ bld/
 # (https://github.com/github/gitignore/pull/3736)
 #!**/[Bb]in/*.refresh
 
-# Visual Studio 2015/2017 cache/options directory
+# Cache/options directory generated by Visual Studio since 2015
 .vs/
 # Uncomment if you have tasks that create the project's static files in wwwroot
 #wwwroot/
@@ -693,6 +706,7 @@ StyleCopReport.xml
 *_i.c
 *_p.c
 *_h.h
+*_i.h
 *.ilk
 *.meta
 *.obj
@@ -865,10 +879,6 @@ ClientBin/
 *.publishsettings
 orleans.codegen.cs
 
-# Including strong name files can present a security risk
-# (https://github.com/github/gitignore/pull/2483#issue-259490424)
-#*.snk
-
 # Since there are multiple workflows, uncomment next line to ignore bower_components
 # (https://github.com/github/gitignore/pull/1529#issuecomment-104372622)
 #bower_components/
@@ -922,10 +932,6 @@ node_modules/
 # Visual Studio 6 workspace and project file (working project files containing files to include in project)
 *.dsw
 *.dsp
-
-# Visual Studio 6 technical files
-*.ncb
-*.aps
 
 # Visual Studio LightSwitch build output
 **/*.HTMLClient/GeneratedArtifacts
@@ -1020,13 +1026,14 @@ FodyWeavers.xsd
 *.cab
 *.msi
 *.msix
+*.msixbundle
 *.msm
 *.msp
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
-# End of https://github.com/github/gitignore/blob/main/VisualStudio.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/VisualStudio.gitignore
 
 ###################
 # Linux.gitignore #
@@ -1041,6 +1048,7 @@ FodyWeavers.xsd
 .directory
 
 # Linux trash folder which might appear on any partition or disk
+.Trash/
 .Trash-*
 
 # .nfs files are created when an open file is removed but is still being accessed
@@ -1049,7 +1057,7 @@ FodyWeavers.xsd
 # Log files created by default by the nohup command
 nohup.out
 
-# End of https://github.com/github/gitignore/blob/main/Global/Linux.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Linux.gitignore
 
 ###################
 # macOS.gitignore #
@@ -1113,7 +1121,7 @@ Backups.backupdb
 MobileBackups.trash
 tmbootpicker.efi
 
-# End of https://github.com/github/gitignore/blob/main/Global/macOS.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/macOS.gitignore
 
 #####################
 # Windows.gitignore #
@@ -1144,7 +1152,7 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 
-# End of https://github.com/github/gitignore/blob/main/Global/Windows.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Windows.gitignore
 
 ######################
 # Archives.gitignore #
@@ -1185,7 +1193,7 @@ $RECYCLE.BIN/
 *.msp
 *.txz
 
-# End of https://github.com/github/gitignore/blob/main/Global/Archives.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Archives.gitignore
 
 ####################
 # Backup.gitignore #
@@ -1209,7 +1217,7 @@ $RECYCLE.BIN/
 *.temp
 *.temporary
 
-# End of https://github.com/github/gitignore/blob/main/Global/Backup.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Backup.gitignore
 
 ##################
 # Diff.gitignore #
@@ -1218,7 +1226,7 @@ $RECYCLE.BIN/
 *.patch
 *.diff
 
-# End of https://github.com/github/gitignore/blob/main/Global/Diff.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Diff.gitignore
 
 ###################
 # Patch.gitignore #
@@ -1227,7 +1235,7 @@ $RECYCLE.BIN/
 *.orig
 *.rej
 
-# End of https://github.com/github/gitignore/blob/main/Global/Patch.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/Patch.gitignore
 
 #############################
 # MicrosoftOffice.gitignore #
@@ -1254,7 +1262,21 @@ Backup of *.doc*
 # Visio autosave temporary files
 *.~vsd*
 
-# End of https://github.com/github/gitignore/blob/main/Global/MicrosoftOffice.gitignore
+# End of https://raw.githubusercontent.com/github/gitignore/main/Global/MicrosoftOffice.gitignore
+
+.claude/settings.local.json
+.delete-me/
+.playwright-mcp/
+
+!src/*/bin
+!src/*/bin/**
+src/*/bin/**/__pycache__/
+src/*/bin/**/*.py[cod]
+
+!.gitkeep
+
+# Repository-specific patterns, appended to the generated .gitignore by
+# scripts/concat-gitignores.sh.
 
 ####################
 # Python artifacts #
@@ -1270,7 +1292,6 @@ Backup of *.doc*
 
 # Coverage
 coverage/**
-!.gitkeep
 
 ##################
 # Rust artifacts #
