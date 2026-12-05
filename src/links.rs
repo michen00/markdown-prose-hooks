@@ -267,7 +267,7 @@ mod tests {
             link_block_indexes(&["[a](x)", "", "[b](y)"]),
             [false, false, false]
         );
-        assert!(link_block_indexes(&[]).is_empty());
+        assert_eq!(link_block_indexes(&[]), [] as [bool; 0]);
     }
 
     #[test]
