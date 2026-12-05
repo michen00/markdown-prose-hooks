@@ -422,7 +422,7 @@ The names follow `prettier-ignore-start` and its partner, so a reader who knows 
 The conservative boundary is the feature. Every one of these is left exactly as written:
 
 - Fenced code blocks, including tilde fences and nested longer fences
-- YAML front matter
+- YAML and TOML front matter
 - GFM tables, and any line carrying a pipe outside an inline code span
 - List structure: markers, nesting, indentation, and single-letter enumerators (`a.`, `b)`) as whole lines
 - Blockquote shape, including quoted fences and quoted HTML

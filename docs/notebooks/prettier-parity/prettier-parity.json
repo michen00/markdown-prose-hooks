@@ -1,10 +1,10 @@
 {
   "prettier_version": "3.9.10",
-  "corpus_cases": 123,
+  "corpus_cases": 125,
   "cases_declared_unchanged": 57,
   "axis_1_prose_joining": {
-    "cases": 60,
-    "agree": 39
+    "cases": 62,
+    "agree": 41
   },
   "axis_2_ignore_directives": {
     "cases": 63,
@@ -27,13 +27,13 @@
     "prettier_preserves_crlf": 0
   },
   "overall": {
-    "agree": 61,
+    "agree": 63,
     "disagree": 62,
     "same_document_broken_differently": 61,
     "prettier_joined_more": 61,
     "prettier_joined_less": 0,
     "structurally_different": 1,
-    "raw_byte_identical": 39,
+    "raw_byte_identical": 41,
     "declined_by_tool": 57,
     "declined_but_prettier_rewrites": 37
   },

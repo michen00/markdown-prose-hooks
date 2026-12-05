@@ -111,24 +111,33 @@ pub fn has_hard_break(body: &str) -> bool {
     body.ends_with('\\') || body.ends_with("  ")
 }
 
-/// `_starts_front_matter`: `---` on line one with a reachable closer below it.
+/// `_front_matter_closers`: the lines that close the front matter on line one.
 ///
-/// A bare `---` is ambiguous between front matter and a thematic break, so it
-/// only counts when a closing `---` or `...` exists somewhere later. The scan is
-/// unbounded on purpose: a bounded one corrupts a long YAML header.
+/// `---` opens YAML, closed by `---` or `...`, and `+++` opens TOML, closed only
+/// by `+++`. A bare `---` is ambiguous between front matter and a thematic break,
+/// so an opener only counts when one of its closers exists somewhere later, and
+/// the slice is empty otherwise. The scan is unbounded on purpose: a bounded one
+/// corrupts a long YAML header.
 #[must_use]
-pub fn starts_front_matter(lines: &[&str]) -> bool {
+pub fn front_matter_closers(lines: &[&str]) -> &'static [&'static str] {
     let Some(first) = lines.first() else {
-        return false;
+        return &[];
     };
     let opener = split_eol(first).0;
     // `removeprefix` leaves the string alone when the prefix is absent.
-    if opener.strip_prefix('\u{feff}').unwrap_or(opener) != "---" {
-        return false;
-    }
-    lines[1..]
+    let closers: &'static [&'static str] = match opener.strip_prefix('\u{feff}').unwrap_or(opener) {
+        "---" => &["---", "..."],
+        "+++" => &["+++"],
+        _ => return &[],
+    };
+    if lines[1..]
         .iter()
-        .any(|line| matches!(split_eol(line).0, "---" | "..."))
+        .any(|line| closers.contains(&split_eol(line).0))
+    {
+        closers
+    } else {
+        &[]
+    }
 }
 
 /// `_MATCH_FENCE`: return `(fence_char, fence_len)` for a fenced code opener.
@@ -770,14 +779,31 @@ mod tests {
 
     #[test]
     fn front_matter_needs_a_reachable_closer_and_tolerates_a_bom() {
-        assert!(starts_front_matter(&["---\n", "a: 1\n", "---\n"]));
-        assert!(starts_front_matter(&["\u{feff}---\n", "---\n"]));
-        assert!(starts_front_matter(&["---\n", "...\n"]));
-        assert!(starts_front_matter(&["---\r\n", "---\r\n"]));
-        assert!(!starts_front_matter(&["---\n", "a: 1\n"]));
-        assert!(!starts_front_matter(&[]));
+        let opens = |lines: &[&str]| !front_matter_closers(lines).is_empty();
+        assert!(opens(&["---\n", "a: 1\n", "---\n"]));
+        assert!(opens(&["\u{feff}---\n", "---\n"]));
+        assert!(opens(&["---\n", "...\n"]));
+        assert!(opens(&["---\r\n", "---\r\n"]));
+        assert!(!opens(&["---\n", "a: 1\n"]));
+        assert!(!opens(&[]));
         // A trailing space on the opener is not `---`.
-        assert!(!starts_front_matter(&["--- \n", "---\n"]));
+        assert!(!opens(&["--- \n", "---\n"]));
+    }
+
+    #[test]
+    fn toml_front_matter_closes_only_on_plus_signs() {
+        let none: &[&str] = &[];
+        assert_eq!(
+            front_matter_closers(&["+++\n", "a = 1\n", "+++\n"]),
+            ["+++"]
+        );
+        assert_eq!(
+            front_matter_closers(&["\u{feff}+++\r\n", "+++\r\n"]),
+            ["+++"]
+        );
+        assert_eq!(front_matter_closers(&["+++\n", "a = 1\n", "---\n"]), none);
+        assert_eq!(front_matter_closers(&["+++\n", "a = 1\n", "...\n"]), none);
+        assert_eq!(front_matter_closers(&["+++\n", "a = 1\n"]), none);
     }
 
     #[test]
