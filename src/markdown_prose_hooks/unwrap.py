@@ -97,6 +97,13 @@ _SUB_CODE_SPAN = re_compile(r'(`+)(?:(?!\1).)*\1').sub
 _MATCH_HTML_TAG_NAME: Final[Matcher] = re_compile(r'^<([a-zA-Z][a-zA-Z0-9-]*)').match
 _MATCH_GFM_ALERT: Final[Matcher] = re_compile(r'^\[![A-Z][A-Z0-9_-]*\][+-]?$').match
 _RAW_HTML_TAGS: Final = frozenset({'pre', 'script', 'style', 'textarea'})
+# Each front matter opener, mapped to the lines that close it: `---` opens YAML
+# and `+++` opens TOML, the form Hugo writes.
+_FRONT_MATTER_CLOSERS: Final = {
+    '---': frozenset({'---', '...'}),
+    '+++': frozenset({'+++'}),
+}
+_NO_CLOSERS: Final[frozenset[str]] = frozenset()
 # Visual-layout-preserving patterns. GFM renders softbreaks inside a
 # paragraph as <br>, so the author's choice to leave certain lines on
 # their own is load-bearing. A paragraph where every line matches one
@@ -208,7 +215,8 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
     paragraph: _Paragraph | None = None
     paragraphs_unwrapped = 0
     line_breaks_removed = 0
-    in_front_matter = _starts_front_matter(lines)
+    front_matter_closers = _front_matter_closers(lines)
+    in_front_matter = bool(front_matter_closers)
     directive_armed = False
     # The opening marker's 1-based line while a region is open, 0 otherwise.
     # A line number rather than a flag so an unclosed region can be reported
@@ -412,7 +420,7 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
         if in_front_matter:
             flush()
             append_to_output(line)
-            if body in {'---', '...'}:
+            if body in front_matter_closers:
                 in_front_matter = False
             continue
         if html_literal_terminator:
@@ -683,17 +691,22 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
     )
 
 
-def _starts_front_matter(lines: list[str]) -> bool:
-    """Return ``True`` when ``lines`` opens with closeable YAML front matter."""
+def _front_matter_closers(lines: list[str]) -> frozenset[str]:
+    """Return the lines that close the front matter ``lines`` opens, if any."""
     # A bare `---` at the start of a file is ambiguous: it can be either YAML
     # front-matter open or a Markdown thematic break. Only treat it as front
     # matter when a closing `---`/`...` is reachable anywhere later in the
     # file (a bounded scan would corrupt legitimate long YAML headers); when
     # no closer exists the main loop is free to unwrap the rest of the
-    # document.
-    if not lines or _split_eol(lines[0])[0].removeprefix('\ufeff') != '---':
-        return False
-    return any(_split_eol(line)[0] in {'---', '...'} for line in lines[1:])
+    # document. `+++` takes the same test, and only `+++` closes it.
+    if not lines:
+        return _NO_CLOSERS
+    opener = _split_eol(lines[0])[0].removeprefix('\ufeff')
+    if (closers := _FRONT_MATTER_CLOSERS.get(opener)) is None:
+        return _NO_CLOSERS
+    if any(_split_eol(line)[0] in closers for line in lines[1:]):
+        return closers
+    return _NO_CLOSERS
 
 
 def match_opening_fence(body: str) -> tuple[str, int] | None:

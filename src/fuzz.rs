@@ -222,6 +222,7 @@ pub const FRAGMENTS: &[&str] = &[
     "\u{feff}---",
     "...",
     "title: a value",
+    "+++",
     // Structural lines the prose branch has to decline.
     "# a heading",
     "===",

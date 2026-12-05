@@ -18,12 +18,12 @@ use crate::label::{is_label_line, is_speaker_prefix, is_whole_line_bold};
 use crate::links::link_block_indexes;
 use crate::scan::{
     COMMENT_CLOSE, COMMENT_OPEN, IGNORE_BLOCK_END, IGNORE_BLOCK_START, IGNORE_DIRECTIVE,
-    has_hard_break, is_alpha_list_line, is_closing_fence, is_gfm_alert, is_ignore_block_end,
-    is_ignore_block_start, is_ignore_directive, is_link_reference, is_list_line, is_raw_html_tag,
-    is_setext_line, is_thematic_break, match_blockquote, match_list_marker, match_opening_fence,
-    match_opening_html_block, match_opening_html_literal_terminator, peel_blockquote_levels,
-    py_splitlines_keepends, py_trim, py_trim_end, py_trim_start, split_blockquote_stack, split_eol,
-    starts_front_matter,
+    front_matter_closers, has_hard_break, is_alpha_list_line, is_closing_fence, is_gfm_alert,
+    is_ignore_block_end, is_ignore_block_start, is_ignore_directive, is_link_reference,
+    is_list_line, is_raw_html_tag, is_setext_line, is_thematic_break, match_blockquote,
+    match_list_marker, match_opening_fence, match_opening_html_block,
+    match_opening_html_literal_terminator, peel_blockquote_levels, py_splitlines_keepends, py_trim,
+    py_trim_end, py_trim_start, split_blockquote_stack, split_eol,
 };
 
 /// Prefixes that carry their own block-level grammar wherever they appear.
@@ -163,7 +163,8 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
     // Measured up front because a badge block is structural only as a *run*, and
     // the loop below sees one line at a time.
     let link_block = link_block_indexes(&bodies);
-    let mut in_front_matter = starts_front_matter(&lines);
+    let front_matter_closers = front_matter_closers(&lines);
+    let mut in_front_matter = !front_matter_closers.is_empty();
     let mut state = Unwrapper {
         output: String::with_capacity(text.len()),
         paragraph: None,
@@ -192,7 +193,7 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
         if in_front_matter {
             state.flush();
             state.output.push_str(line);
-            if index > 0 && matches!(body, "---" | "...") {
+            if index > 0 && front_matter_closers.contains(&body) {
                 in_front_matter = false;
             }
             continue;
