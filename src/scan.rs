@@ -754,7 +754,7 @@ mod tests {
         assert_eq!(py_splitlines_keepends("a\r\nb\n"), vec!["a\r\n", "b\n"]);
         assert_eq!(py_splitlines_keepends("a\rb"), vec!["a\r", "b"]);
         assert_eq!(py_splitlines_keepends("a\n\n"), vec!["a\n", "\n"]);
-        assert!(py_splitlines_keepends("").is_empty());
+        assert_eq!(py_splitlines_keepends(""), [] as [&str; 0]);
         assert_eq!(py_splitlines_keepends("a"), vec!["a"]);
     }
 

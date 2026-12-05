@@ -376,7 +376,7 @@ mod tests {
         assert_eq!(split_components("./a.md"), ["a.md"]);
         assert_eq!(split_components("a//b.md"), ["a", "b.md"]);
         assert_eq!(split_components("../a.md"), ["a.md"]);
-        assert!(split_components("").is_empty());
+        assert_eq!(split_components(""), [] as [&str; 0]);
         assert!(rules(&["b.md"]).excludes("a/../b.md"));
     }
 

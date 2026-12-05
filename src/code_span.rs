@@ -195,8 +195,8 @@ mod tests {
     #[test]
     fn an_unterminated_run_matches_nothing() {
         assert_eq!(matched("`a"), Vec::<&str>::new());
-        assert!(matched("").is_empty());
-        assert!(matched("no ticks here").is_empty());
+        assert_eq!(matched(""), [] as [&str; 0]);
+        assert_eq!(matched("no ticks here"), [] as [&str; 0]);
     }
 
     #[test]
