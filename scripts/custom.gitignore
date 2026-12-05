@@ -1,0 +1,33 @@
+# Repository-specific patterns, appended to the generated .gitignore by
+# scripts/concat-gitignores.sh.
+
+####################
+# Python artifacts #
+####################
+
+# `uv run --python <version>` creates a second environment named `.venv-1`,
+# which the generated section's `.venv` does not match. Git hides it regardless,
+# because uv writes a `.gitignore` holding `*` inside every environment it
+# creates, so the files are ignored rather than untracked and `git status` says
+# nothing. Hatchling reads only the root file, so without this line a local
+# `uv build` walks in and packages the whole environment into the sdist.
+.venv-*/
+
+# Coverage
+coverage/**
+
+##################
+# Rust artifacts #
+##################
+
+# Two generated patterns match `src/bin/`, which is where Cargo
+# autodiscovers binaries whose name is their filename. Left alone, the entry
+# point is ignored and never committed -- silently, since an ignored file is not
+# an untracked one and `git status` says nothing.
+#
+# Both halves are needed. Eclipse's `bin/` excludes the directory, and git will
+# not descend into an excluded directory to find a re-included file, so the
+# directory itself has to be un-excluded first. VisualStudio's `**/[Bb]in/*`
+# then excludes the contents, which the second line answers.
+!src/bin/
+!src/bin/**
