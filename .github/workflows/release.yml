@@ -279,8 +279,35 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # A job of its own keeps git-cliff and its install away from the write
+  # permissions of `binaries`.
+  notes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      body: ${{ steps.cliff.outputs.body }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      # `--latest`, because `--current` fails when v0 also tags this commit.
+      # `alias` moves v0 here, so a full re-run would meet it.
+      - id: cliff
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="$(uv run --locked --only-group release git-cliff --latest --strip all)"
+          delimiter="notes-$(openssl rand -hex 16)"
+          printf 'body<<%s\n%s\n%s\n' "${delimiter}" "${notes}" "${delimiter}" >>"${GITHUB_OUTPUT}"
+
   binaries:
-    needs: [verify, build]
+    needs: [verify, build, notes]
     runs-on: ubuntu-latest
     permissions:
       # The one job that writes to the repository, and it writes only the
@@ -319,7 +346,7 @@ jobs:
         with:
           files: dist/*
           fail_on_unmatched_files: true
-          generate_release_notes: true
+          body: ${{ needs.notes.outputs.body }}
 
   # Trusted Publishing on both registries: a short-lived OIDC token minted for
   # this workflow on this repository, rather than a long-lived secret that has
