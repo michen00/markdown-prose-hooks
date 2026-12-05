@@ -35,7 +35,6 @@ scripts.unwrap-markdown-prose-py = "markdown_prose_hooks.unwrap:main"
 # `jupyter` and `matplotlib` serve the notebooks in docs/, which run on a newer
 # Python than the floor, so neither is installed there.
 dev = [
-  # 3.11.5 rather than 3.11: below it, nbconvert's soupsieve has no patched release.
   "jupyter>=1.1; python_full_version>='3.11.5'",
   # Static charts, because GitHub's notebook view runs no JavaScript.
   "matplotlib>=3.9; python_full_version>='3.11'",
