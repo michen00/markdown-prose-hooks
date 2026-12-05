@@ -32,14 +32,12 @@ urls.Issues = "https://github.com/michen00/markdown-prose-hooks/issues"
 scripts.unwrap-markdown-prose-py = "markdown_prose_hooks.unwrap:main"
 
 [dependency-groups]
-# `jupyter` and `matplotlib` serve the notebooks in docs/, which run on a newer
-# Python than the floor, so neither is installed there.
 dev = [
+  # Notebook dependencies, so not installed at the `requires-python` floor.
   "jupyter>=1.1; python_full_version>='3.11.5'",
-  # Static charts, because GitHub's notebook view runs no JavaScript.
   "matplotlib>=3.9; python_full_version>='3.11'",
-  # So `make tidy` doesn't run whichever pre-commit is first on PATH. Held off
-  # Python 3.10, where no test calls it and its filelock has no patched release.
+  # So `make tidy` runs this pre-commit rather than the first one on PATH. Not
+  # installed on 3.10, which no patched filelock supports.
   "pre-commit>=4; python_full_version>='3.11'",
   # The first release that reads pytest.toml.
   "pytest>=9",
