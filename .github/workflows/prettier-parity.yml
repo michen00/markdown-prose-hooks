@@ -33,10 +33,10 @@ name: Prettier parity
 # a pull request's run and its merge only when another pull request lands
 # first. pr-catchup.yml reruns this for the open pull requests it merges
 # main into: those from this repository with no conflict. A merge that
-# bot-automerge.yml armed starts no catch-up, and pre-commit.ci's prettier
-# pin bumps land that way, so after one `gh workflow run pr-catchup.yml`
-# reruns this. A pull request from a fork keeps its last answer, so two
-# that are each green alone can both land and disagree.
+# bot-automerge.yml armed, such as pre-commit.ci's prettier pin bump,
+# starts no catch-up; after one, `gh workflow run pr-catchup.yml` reruns
+# this. A pull request from a fork keeps its last answer, so two that are
+# each green alone can both land and disagree.
 # Every run measures its pull request merged with main, so the next pull
 # request to run goes red for a change it did not make.
 on:

@@ -1,24 +1,18 @@
 ---
 name: PR catchup
 
-# Merges main into each open, same-repository pull request that is behind it and does
-# not conflict, with the published michen00/pr-catchup action. The action approves the
-# runs that a merge made with GITHUB_TOKEN causes, which GitHub otherwise holds for
-# approval, and fails the run on any merge it was refused or run it could not clear.
-# An App token (vars.APP_CLIENT_ID, secrets.APP_PRIVATE_KEY) makes the merges as the
-# App, so GitHub holds none of those runs.
+# Merges main into each open, same-repository PR that is behind it and does not conflict,
+# using the published michen00/pr-catchup action, as the App when vars.APP_CLIENT_ID and
+# secrets.APP_PRIVATE_KEY are set. A merge made with GITHUB_TOKEN leaves the PR's runs
+# held for approval, and the action approves them.
 #
-# A push to main by a person or an App starts it. A merge that auto-merge completes
-# under GITHUB_TOKEN does not, because GitHub creates no workflow run for an event that
-# token causes, and bot-automerge.yml arms every Dependabot and pre-commit-ci merge that
-# way. After such a merge, `gh workflow run pr-catchup.yml` catches the branches up.
-# There is no schedule: a daily run that usually finds nothing trains people to ignore
-# it.
+# Approved PRs are merged into too, which dismisses the approval. bot-automerge.yml then
+# approves a bot PR again as github-actions[bot], which the ruleset's last-push rule
+# counts after an App merge; after a GITHUB_TOKEN merge, the PR waits for a person.
 #
-# An approved pull request is merged into as well, because the action has no input to
-# skip one. main's ruleset requires approval of the most recent push, so the merge
-# leaves that pull request needing a fresh approval. The ruleset does not require a
-# branch to be up to date with main, so all the merge gains it is fresher checks.
+# No schedule: a push to main by a person or the App starts this workflow.
+# bot-automerge.yml arms auto-merge with GITHUB_TOKEN, and GitHub creates no workflow run
+# for a PR merged that way; after one, run `gh workflow run pr-catchup.yml`.
 
 on:
   push:
@@ -33,8 +27,8 @@ concurrency:
 
 jobs:
   catchup:
-    # A dispatch runs this file from the dispatched ref with write access, so allow only
-    # the default branch. Push events already run the default branch's file.
+    # A dispatch runs this file from the dispatched ref, with write access, so only the
+    # default branch's copy may run.
     if: >-
       github.event_name != 'workflow_dispatch'
       || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)

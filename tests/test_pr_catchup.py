@@ -1,10 +1,7 @@
-"""Contract tests for the write-capable PR catch-up workflow.
+"""Contract tests for pr-catchup.yml, which runs the michen00/pr-catchup action.
 
-pr-catchup.yml calls the published michen00/pr-catchup action, which merges main
-into every open, same-repository, conflict-free pull request that has fallen behind
-and approves the runs its own merges cause. The action's behavior is tested in its
-own repository. These tests read the properties of the calling workflow that a later
-edit could remove without anything else going red.
+The action is tested in its own repository. These tests pin what an edit to the
+calling workflow could drop without anything else failing.
 """
 
 import re
@@ -28,11 +25,7 @@ _DIRECTIVES = _strip_comments(_WORKFLOW)
 
 
 def _header_prose() -> str:
-    """Return the header comment as one whitespace-normalized line.
-
-    Asserting on the raw text would let a claim slip back in simply by rewrapping
-    it across two comment lines, so flatten the prose before reading it.
-    """
+    """Return the header comment as one line, so a rewrapped phrase still matches."""
     header = _WORKFLOW[: _WORKFLOW.index('\non:\n')]
     comments = [
         line.lstrip().lstrip('#').strip()
@@ -64,10 +57,9 @@ def _job_permissions() -> dict[str, str]:
 
 
 def test_the_published_action_does_the_catchup_pinned_to_a_commit() -> None:
-    """The catch-up is the Marketplace action, pinned to a full commit SHA.
+    """The catch-up is the published action, pinned to a full commit SHA.
 
-    A tag can be moved to different code and a SHA cannot, and the action runs with
-    a token that can write contents and approve runs.
+    A tag can be moved and a SHA cannot, and the action holds a write token.
     """
     step = _extract_step('Update behind PR branches')
     assert re.search(
@@ -105,8 +97,7 @@ def test_the_app_token_asks_only_for_what_the_merge_call_needs() -> None:
 def test_the_catchup_merge_commit_carries_a_conventional_subject() -> None:
     """The merge commit's subject passes the Conventional Commit check.
 
-    The PR number stands in for the branch name, whose length would otherwise decide
-    whether the subject fits the hard maximum.
+    It names the PR number, not the branch, whose length could exceed the maximum.
     """
     step = _extract_step('Update behind PR branches')
     subject = re.search(r'commit-message: \|-\n\s+(.+)\n', step)
@@ -120,21 +111,15 @@ def test_the_catchup_merge_commit_carries_a_conventional_subject() -> None:
 
 
 def test_dependabot_may_rebase_over_a_catchup_merge() -> None:
-    """The merge commit's message lets Dependabot force push over it.
-
-    Dependabot stops rebasing a pull request once someone else pushes to it, unless
-    that commit's message carries `[dependabot skip]`.
-    """
+    """`[dependabot skip]` keeps Dependabot rebasing a PR after a catch-up merge."""
     assert '[dependabot skip]' in _extract_step('Update behind PR branches')
 
 
 def test_a_dispatch_is_honored_only_from_the_default_branch() -> None:
     """A manual dispatch runs the job only from the default branch.
 
-    A dispatched run loads this file from the ref it was dispatched from, while push
-    events run the default branch's file. Without this guard a contributor could push a
-    branch redefining this workflow and dispatch it, running unreviewed code with
-    contents, pull-requests, and actions write.
+    A dispatch loads this file from the dispatched ref, so without the guard a pushed
+    branch could redefine the workflow and run it with write access.
     """
     directives = ' '.join(_DIRECTIVES.split())
     assert (
@@ -144,11 +129,7 @@ def test_a_dispatch_is_honored_only_from_the_default_branch() -> None:
 
 
 def test_a_push_to_main_and_a_manual_dispatch_start_it_and_no_timer_does() -> None:
-    """A push to main and a manual dispatch start this workflow, and no schedule does.
-
-    A daily run that usually finds nothing trains people to ignore it, so a cron that
-    comes back should come with a reason.
-    """
+    """A push to main and a manual dispatch start this workflow; no schedule does."""
     assert 'workflow_dispatch:' in _DIRECTIVES
     assert 'push:\n    branches: [main]' in _DIRECTIVES
     assert 'schedule:' not in _DIRECTIVES
