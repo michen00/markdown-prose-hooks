@@ -1,94 +1,162 @@
-"""Run the catch-up's update step the way Actions runs it.
+"""Contract tests for the write-capable PR catch-up workflow.
 
-The step pipes `gh pr list` into the loop that merges main into each pull
-request. Actions runs a `run:` body with no `shell:` key as `bash -e`, which
-leaves pipefail off, so unless the body sets it, a listing that fails gives the
-loop nothing to read and the step passes with every pull request still behind.
-No later step can notice, because each reads what this one wrote. These run the
-body under that same invocation, against a `gh` that answers the listing alone.
+pr-catchup.yml calls the published michen00/pr-catchup action, which merges main
+into every open, same-repository, conflict-free pull request that has fallen behind
+and approves the runs its own merges cause. The action's behavior is tested in its
+own repository. These tests read the properties of the calling workflow that a later
+edit could remove without anything else going red.
 """
 
-import os
-import subprocess
-import sys
+import re
 from pathlib import Path
 
-import pytest
-import yaml
+from checks._common import check_subject
 
-# The step runs on ubuntu-latest. On a Windows runner `bash` resolves to WSL's
-# launcher, which has no distribution installed and exits 1 before reading the
-# script, so a run there would test the launcher rather than the step.
-pytestmark = pytest.mark.skipif(
-    sys.platform == 'win32', reason='bash on Windows runners is the WSL launcher'
-)
-
-_WORKFLOW = Path(__file__).resolve().parents[1] / '.github/workflows/pr-catchup.yml'
-_STEP = 'Update behind pull request branches'
-
-# Any call besides the listing exits 2, so a test cannot pass by way of a merge
-# the fake was never meant to answer.
-_GH = """\
-#!/usr/bin/env bash
-if [ "$1 $2" != 'pr list' ]; then
-  echo "unexpected gh call: $*" >&2
-  exit 2
-fi
-if [ "$FAKE_LISTING" = fails ]; then
-  echo 'HTTP 503: Service Unavailable (https://api.github.com/graphql)' >&2
-  exit 1
-fi
-"""
+_WORKFLOW = (
+    Path(__file__).resolve().parents[1] / '.github/workflows/pr-catchup.yml'
+).read_text(encoding='utf-8')
 
 
-def _update_step() -> str:
-    """Return the update step's ``run:`` body as the workflow states it."""
-    workflow = yaml.safe_load(_WORKFLOW.read_text(encoding='utf-8'))
-    (step,) = [
-        step
-        for step in workflow['jobs']['catchup']['steps']
-        if step.get('name') == _STEP
+def _strip_comments(text: str) -> str:
+    """Return only the YAML directives, dropping whole-line comments."""
+    return '\n'.join(
+        line for line in text.splitlines() if not line.lstrip().startswith('#')
+    )
+
+
+_DIRECTIVES = _strip_comments(_WORKFLOW)
+
+
+def _header_prose() -> str:
+    """Return the header comment as one whitespace-normalized line.
+
+    Asserting on the raw text would let a claim slip back in simply by rewrapping
+    it across two comment lines, so flatten the prose before reading it.
+    """
+    header = _WORKFLOW[: _WORKFLOW.index('\non:\n')]
+    comments = [
+        line.lstrip().lstrip('#').strip()
+        for line in header.splitlines()
+        if line.lstrip().startswith('#')
     ]
-    return str(step['run'])
+    return ' '.join(' '.join(comments).split())
 
 
-def _run(tmp_path: Path, listing: str) -> subprocess.CompletedProcess[str]:
-    """Run the update step under ``bash -e``, with ``listing`` as the fake's mode."""
-    bin_dir = tmp_path / 'bin'
-    bin_dir.mkdir()
-    gh = bin_dir / 'gh'
-    gh.write_text(_GH, encoding='utf-8')
-    gh.chmod(0o755)
-    script = tmp_path / 'step.sh'
-    script.write_text(_update_step(), encoding='utf-8')
-    # The script is this tree's own workflow text, and bash comes off PATH, the
-    # way the runner reaches it.
-    return subprocess.run(  # noqa: S603
-        ['bash', '-e', str(script)],  # noqa: S607
-        capture_output=True,
-        text=True,
-        check=False,
-        env={
-            **os.environ,
-            'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
-            'GH_TOKEN': 'unused',
-            'REPO': 'michen00/markdown-prose-hooks',
-            'PR_CATCHUP_DIR': str(tmp_path),
-            'FAKE_LISTING': listing,
-        },
+def _extract_step(name: str) -> str:
+    """Return the directives of one named workflow step, whole-line comments dropped."""
+    start = _WORKFLOW.index(f'      - name: {name}\n')
+    end = _WORKFLOW.find('\n      - name:', start + 1)
+    block = _WORKFLOW[start:] if end == -1 else _WORKFLOW[start:end]
+    return _strip_comments(block)
+
+
+def _job_permissions() -> dict[str, str]:
+    """Return the catch-up job's permissions map."""
+    lines = _DIRECTIVES.splitlines()
+    start = lines.index('    permissions:') + 1
+    scopes: dict[str, str] = {}
+    for line in lines[start:]:
+        if not line.startswith('      '):
+            break
+        scope, _, access = line.strip().partition(':')
+        scopes[scope] = access.strip()
+    return scopes
+
+
+def test_the_published_action_does_the_catchup_pinned_to_a_commit() -> None:
+    """The catch-up is the Marketplace action, pinned to a full commit SHA.
+
+    A tag can be moved to different code and a SHA cannot, and the action runs with
+    a token that can write contents and approve runs.
+    """
+    step = _extract_step('Update behind PR branches')
+    assert re.search(
+        r'uses: michen00/pr-catchup@[0-9a-f]{40} # v\d+\.\d+\.\d+\n', step + '\n'
+    )
+    assert 'run:' not in _DIRECTIVES
+
+
+def test_permissions_are_granted_to_the_job_alone() -> None:
+    """The workflow grants nothing, and the job gets only what the action needs."""
+    assert 'permissions: {}' in _DIRECTIVES
+    assert _DIRECTIVES.count('permissions:') == 2
+    assert _job_permissions() == {
+        'actions': 'write',
+        'contents': 'write',
+        'pull-requests': 'read',
+    }
+
+
+def test_the_app_token_asks_only_for_what_the_merge_call_needs() -> None:
+    """The App token makes only the merge call, so it asks for contents alone."""
+    mint = _extract_step('Mint an App token, if one is configured')
+    asked = [
+        line.strip()
+        for line in mint.splitlines()
+        if line.strip().startswith('permission-')
+    ]
+    assert asked == ['permission-contents: write']
+    assert 'continue-on-error: true' in mint
+    assert 'token: ${{ steps.app-token.outputs.token }}' in _extract_step(
+        'Update behind PR branches'
     )
 
 
-def test_a_failed_listing_fails_the_step(tmp_path: Path) -> None:
-    """A `gh pr list` that fails turns the step red rather than updating nothing."""
-    done = _run(tmp_path, 'fails')
-    assert done.returncode != 0, (
-        'the listing failed and the step still passed, so every pull request '
-        'behind main stays behind under a green run'
+def test_the_catchup_merge_commit_carries_a_conventional_subject() -> None:
+    """The merge commit's subject passes the Conventional Commit check.
+
+    The PR number stands in for the branch name, whose length would otherwise decide
+    whether the subject fits the hard maximum.
+    """
+    step = _extract_step('Update behind PR branches')
+    subject = re.search(r'commit-message: \|-\n\s+(.+)\n', step)
+    assert subject is not None
+    assert subject.group(1) == 'chore: merge {base} into #{number}'
+    findings = check_subject(
+        subject.group(1).replace('{base}', 'main').replace('{number}', '31')
+    )
+    assert findings.errors == []
+    assert findings.warnings == []
+
+
+def test_dependabot_may_rebase_over_a_catchup_merge() -> None:
+    """The merge commit's message lets Dependabot force push over it.
+
+    Dependabot stops rebasing a pull request once someone else pushes to it, unless
+    that commit's message carries `[dependabot skip]`.
+    """
+    assert '[dependabot skip]' in _extract_step('Update behind PR branches')
+
+
+def test_a_dispatch_is_honored_only_from_the_default_branch() -> None:
+    """A manual dispatch runs the job only from the default branch.
+
+    A dispatched run loads this file from the ref it was dispatched from, while push
+    events run the default branch's file. Without this guard a contributor could push a
+    branch redefining this workflow and dispatch it, running unreviewed code with
+    contents, pull-requests, and actions write.
+    """
+    directives = ' '.join(_DIRECTIVES.split())
+    assert (
+        "if: >- github.event_name != 'workflow_dispatch' || github.ref == "
+        "format('refs/heads/{0}', github.event.repository.default_branch)" in directives
     )
 
 
-def test_an_empty_listing_passes_the_step(tmp_path: Path) -> None:
-    """With nothing open, the step passes, so the test above fails on the listing."""
-    done = _run(tmp_path, 'empty')
-    assert done.returncode == 0, done.stderr
+def test_a_push_to_main_and_a_manual_dispatch_start_it_and_no_timer_does() -> None:
+    """A push to main and a manual dispatch start this workflow, and no schedule does.
+
+    A daily run that usually finds nothing trains people to ignore it, so a cron that
+    comes back should come with a reason.
+    """
+    assert 'workflow_dispatch:' in _DIRECTIVES
+    assert 'push:\n    branches: [main]' in _DIRECTIVES
+    assert 'schedule:' not in _DIRECTIVES
+    assert 'cron:' not in _DIRECTIVES
+
+
+def test_header_names_the_gap_and_the_manual_catch_up() -> None:
+    """The header says which merges start no run and how to catch up after one."""
+    prose = _header_prose()
+    assert 'creates no workflow run' in prose
+    assert 'gh workflow run pr-catchup.yml' in prose
