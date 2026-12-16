@@ -2,22 +2,15 @@
 name: Prettier parity
 
 # docs/notebooks/prettier-parity/prettier-parity.ipynb records how far this
-# tool and `prettier --prose-wrap never` agree over corpus/cases, and prettier
-# moves on a schedule this tree does not set: pre-commit.ci bumps its pin in
-# .pre-commit-config.yaml. This job recomputes the whole measurement and fails
-# when a count differs from what
+# tool and `prettier --prose-wrap never` agree over corpus/cases, at the
+# prettier that docs/notebooks/prettier-parity/package.json pins. This job
+# recomputes the whole measurement and fails when a count differs from what
 # docs/notebooks/prettier-parity/prettier-parity.json records.
 #
-# A check rather than a bot pull request. A pull request opened with the
-# default GITHUB_TOKEN triggers no `pull_request` workflows, so its required
-# contexts would never report and nobody could merge it; the App that could
-# open one is scoped to the two mirror repositories. A red check also shows
-# on every pull request until someone re-measures, where a bot pull request
-# could be left open.
-#
-# The version measured is the `rev:` on rbubley/mirrors-prettier in
-# .pre-commit-config.yaml, the prettier this repository formats with. The
-# newest release on npm could be a prettier nothing in this tree runs.
+# That pin is the page's own. The Prettier hook's pin in .pre-commit-config.yaml
+# formats only JSON and YAML, so its bumps leave this measurement alone.
+# Dependabot raises the page's pin with the `do not auto-merge` label, and this
+# check stays red on that pull request until someone re-executes the notebook.
 #
 # prettier is installed at that version and driven through its JS API. The
 # command-line tool reads .prettierignore, which holds `*.md`, so a CLI run
@@ -32,11 +25,9 @@ name: Prettier parity
 # and the answer depends on nothing outside the tree, so it changes between
 # a pull request's run and its merge only when another pull request lands
 # first. pr-catchup.yml reruns this for the open pull requests it merges
-# main into: those from this repository with no conflict. A merge that
-# bot-automerge.yml armed, such as pre-commit.ci's prettier pin bump,
-# starts no catch-up; after one, `gh workflow run pr-catchup.yml` reruns
-# this. A pull request from a fork keeps its last answer, so two that are
-# each green alone can both land and disagree.
+# main into: those from this repository with no conflict. A pull request
+# from a fork keeps its last answer, so two that are each green alone can
+# both land and disagree.
 # Every run measures its pull request merged with main, so the next pull
 # request to run goes red for a change it did not make.
 on:
@@ -79,20 +70,15 @@ jobs:
             echo "::error::and commit both files"
             exit 1
           fi
-          rev="$(awk '/rbubley\/mirrors-prettier/ { seen = 1; next }
-                      seen && $1 == "rev:" { print $2; exit }' \
-            .pre-commit-config.yaml)"
-          # A read that misses leaves this empty, and an empty version would
-          # install the newest release rather than the pinned one.
-          case "${rev}" in
-            v[0-9]*.[0-9]*.[0-9]*) ;;
-            *)
-              echo "::error::.pre-commit-config.yaml names no prettier rev"
-              echo "::error::expected a v-prefixed version on the hook mirror"
-              exit 1
-              ;;
-          esac
-          echo "version=${rev#v}" >>"${GITHUB_OUTPUT}"
+          pin_file=docs/notebooks/prettier-parity/package.json
+          version="$(jq -r '.devDependencies.prettier // empty' "${pin_file}")"
+          # An empty read or a range would install a newer release than the
+          # one the page names.
+          if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::${pin_file} pins no exact prettier version"
+            exit 1
+          fi
+          echo "version=${version}" >>"${GITHUB_OUTPUT}"
 
       # Beside the checkout rather than inside it, so nothing installed here
       # reaches a hook, a lockfile or the tracked tree. The runner's own Node
@@ -333,7 +319,7 @@ jobs:
           } else if (recorded.prettier_version !== pin) {
             moved.push(
               `prettier_version: recorded ${recorded.prettier_version}, ` +
-                `.pre-commit-config.yaml pins ${pin}`,
+                `package.json pins ${pin}`,
             );
           }
           // docs/notebooks/prettier-parity/prettier-parity.ipynb prints one

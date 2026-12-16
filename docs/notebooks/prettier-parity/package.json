@@ -1,0 +1,8 @@
+{
+  "name": "markdown-prose-hooks-prettier-parity",
+  "private": true,
+  "description": "The prettier that prettier-parity.ipynb and .github/workflows/prettier-parity.yml measure.",
+  "devDependencies": {
+    "prettier": "3.10.2"
+  }
+}

@@ -20,7 +20,7 @@ updates:
   # that `rev:` says why the two cannot be held level.
   #
   # The cooldown matches the actions entry below, and majors merging on green are the
-  # reason it exists. bot-automerge.yml arms every update in every ecosystem once the
+  # reason it exists. bot-automerge.yml arms every uv and actions update once the
   # required checks pass, so with no person in front of a major, this delay is the only
   # soak between a release being published and it landing here unattended. These are
   # still dev tools that reach no repository installing the hook and break in front of a
@@ -79,4 +79,21 @@ updates:
       # these packages execute with this repository's own token inside jobs holding
       # contents and pull-requests write, and a patch is not safer than a major when the
       # risk is a compromised publisher rather than a changed interface.
+      default-days: 7
+
+  # The prettier the parity notebook measures, apart from the Prettier hook's pin, which
+  # formats only JSON and YAML. Its bump needs the notebook re-executed on its branch
+  # (CONTRIBUTING.md), so the label keeps bot-automerge.yml from arming it.
+  - package-ecosystem: npm
+    directory: /docs/notebooks/prettier-parity
+    schedule:
+      interval: weekly
+      day: monday
+    # Raises the exact pin rather than widening it into a range.
+    versioning-strategy: increase
+    labels: [dependencies, do not auto-merge]
+    commit-message:
+      prefix: build
+      include: scope
+    cooldown:
       default-days: 7
