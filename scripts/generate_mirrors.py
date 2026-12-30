@@ -92,6 +92,9 @@ def version() -> str:
     meaning something different in each language is a question every consumer
     has to ask twice. The mirrors would encode the disagreement -- the `-rs`
     wrapper pins the crate exactly -- so it is caught here instead.
+
+    Raises:
+        SystemExit: A manifest names no version, or the two differ.
     """
     found = {}
     for name in ('Cargo.toml', 'pyproject.toml'):

@@ -75,6 +75,12 @@ def _request(
     parameter rather than a caller inspecting the error, because reading a
     status code back out of a message is a check that passes until somebody
     rewords the message.
+
+    Returns:
+        The decoded body, empty if the response has none or ``absent_ok`` covers a 404.
+
+    Raises:
+        SystemExit: The API answers with any other error.
     """
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(url, data=data, method=method)
@@ -103,6 +109,12 @@ def _graphql(token: str, query: str, variables: dict[str, Any]) -> dict[str, Any
     line, so the transport check above sees nothing wrong. Without this, a
     rejected write -- a ruleset, a stale head, a revoked token -- would read as
     a successful run that silently committed nothing.
+
+    Returns:
+        The response's ``data``.
+
+    Raises:
+        SystemExit: The response lists errors.
     """
     body = _request(
         _GRAPHQL, token, method='POST', body={'query': query, 'variables': variables}

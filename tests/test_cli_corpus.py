@@ -70,6 +70,9 @@ def _rust_binary() -> Path:
     Resolved rather than taken as given, because a case runs with its working
     directory inside the scratch tree. A relative path would be read here
     against the repository and there against a temporary copy of one case.
+
+    Raises:
+        RuntimeError: `RUST_BINARY` names a file that does not exist.
     """
     if override := os.environ.get('RUST_BINARY'):
         binary = Path(override).expanduser().resolve()
@@ -96,6 +99,9 @@ def _reject_an_in_tree_package() -> None:
     `site-packages` under the repository root holds a real install, while
     `src/markdown_prose_hooks` is the working tree whether it was reached by an
     editable install or by the current directory.
+
+    Raises:
+        RuntimeError: The package cannot be imported, or comes from `src/`.
     """
     probe = 'import markdown_prose_hooks as m; print(m.__file__)'
     completed = subprocess.run(  # noqa: S603
@@ -138,6 +144,9 @@ def _runners() -> list[Runner]:
     Python one came from an install. Together they are what lets a smoke run
     judge what a registry serves using this tier unaltered, rather than needing
     a second suite that would then have to be kept in agreement with this one.
+
+    Raises:
+        RuntimeError: `REQUIRE_RUST_BINARY` is set and the binary is absent.
     """
     if os.environ.get('REQUIRE_INSTALLED_PACKAGE'):
         _reject_an_in_tree_package()
@@ -230,6 +239,9 @@ def _parse_meta(path: Path, contents: str) -> dict[str, str]:
 
     Takes the text rather than reading it, so the rule is testable without a
     case directory.
+
+    Raises:
+        AssertionError: A non-empty line has no colon.
     """
     # The same format the transform tier uses, and deliberately not YAML: this
     # package has no dependencies, and every other implementation would need a
@@ -283,6 +295,9 @@ def _apply_modes(case: CliCase, scratch: Path) -> list[tuple[Path, int]]:
     the tool under test, not the harness: leaving it in place makes `_snapshot`
     the thing that cannot read the file, and the case then fails on the
     verifier's permissions rather than on the tool's behavior.
+
+    Returns:
+        Each file with its original mode.
     """
     restore: list[tuple[Path, int]] = []
     for relative, mode in case.chmod:
@@ -328,6 +343,10 @@ def _expects_unchanged(
 
     Split from the filesystem so the rule is testable without building a case
     directory, matching `tests/test_corpus.py` next door.
+
+    Raises:
+        AssertionError: The case states no expected tree, states it twice, or names an
+            unknown relation.
     """
     declared = meta.get('expected')
     if declared is None:
@@ -497,6 +516,10 @@ def _regenerate(
     against regenerating a bug into the specification — the rest of the key is
     reviewed as a diff, which is why regeneration is a separate deliberate run
     rather than something a failing test offers to do for you.
+
+    Raises:
+        AssertionError: The exit code is not the declared one, or a tree declared
+            unchanged was modified.
     """
     if completed.returncode != case.exit_code:
         message = (

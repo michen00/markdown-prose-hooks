@@ -1018,6 +1018,9 @@ def _split_lines(text: str, *, keepends: bool = False) -> list[str]:
 
     ``corpus/cases/a-vertical-tab-is-not-a-line-boundary`` and its ``U+2028``
     twin pin both halves of this.
+
+    Returns:
+        The lines, with their endings if ``keepends`` is set.
     """
     lines: list[str] = []
     append_to_lines = lines.append
@@ -1528,6 +1531,9 @@ def _write_document(content: str) -> bool:
     a write that fails partway is a truncated answer delivered as a whole one.
     Discarding the failure would report success over it, which is the outcome
     this tool exists to prevent one level up.
+
+    Returns:
+        False if the write failed. A reader that closed the pipe early is no failure.
     """
     # Through the byte buffer, so nothing between here and the pipe can decide
     # what a newline is. A replaced stream -- `pytest`'s capture, a caller

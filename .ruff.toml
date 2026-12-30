@@ -22,7 +22,21 @@ ignore = [
   'RUF003',  # ambiguous-unicode-character-comment
 ]
 # The google convention turns D401 (imperative mood) off; this repository wants it.
-extend-select = ['D401']
+# The rest are preview rules, and explicit-preview-rules keeps ALL from adding others.
+preview = true
+explicit-preview-rules = true
+extend-select = [
+  'D401',
+  'D420',  # incorrect-docstring-section-order
+  'D421',  # property-docstring-starts-with-verb
+  'DOC102',  # extraneous-docstring-parameter
+  'DOC201',  # missing-docstring-returns-section
+  'DOC202',  # extraneous-docstring-returns-section
+  'DOC402',  # missing-docstring-yields-section
+  'DOC403',  # extraneous-docstring-yields-section
+  'DOC501',  # undocumented-raised-exception
+  'DOC502',  # extraneous-docstring-exception
+]
 fixable = ['ALL']
 unfixable = []
 dummy-variable-rgx = '^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$'
@@ -32,6 +46,9 @@ inline-quotes = 'single'
 
 [lint.mccabe]
 max-complexity = 15
+
+[lint.pydoclint]
+ignore-one-line-docstrings = true
 
 [lint.pydocstyle]
 convention = 'google'

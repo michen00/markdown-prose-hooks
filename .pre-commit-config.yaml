@@ -28,6 +28,19 @@ repos:
       - id: ruff-format
         types_or: [python, pyi, jupyter]
 
+  # Ruff does not report a missing docstring on a private function or class.
+  - repo: https://github.com/econchick/interrogate
+    rev: 1.7.0
+    hooks:
+      - id: interrogate
+        args:
+          - --fail-under=100
+          - --ignore-module
+          - --ignore-nested-functions
+          - --ignore-overloaded-functions
+          - -vv
+        exclude: ^checks/
+
   - repo: https://github.com/pre-commit/pygrep-hooks
     rev: v1.10.0
     hooks:
