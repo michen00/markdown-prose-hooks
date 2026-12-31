@@ -158,7 +158,8 @@ struct Unwrapper<'a> {
 #[allow(clippy::too_many_lines)]
 #[must_use]
 pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
-    let lines = py_splitlines_keepends(text);
+    let (mark, marked) = crate::scan::split_byte_order_mark(text);
+    let lines = py_splitlines_keepends(marked);
     let bodies: Vec<&str> = lines.iter().map(|line| split_eol(line).0).collect();
     // Measured up front because a badge block is structural only as a *run*, and
     // the loop below sees one line at a time.
@@ -183,6 +184,7 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
         comment_line: 0,
         comment_depth: 0,
     };
+    state.output.push_str(mark);
 
     for (index, line) in lines.iter().enumerate() {
         let body = bodies[index];

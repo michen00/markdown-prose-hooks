@@ -13,7 +13,7 @@
 //!
 //! Every expected value in the tests below came from running the Python.
 
-use crate::scan::{py_splitlines_keepends, py_trim, split_eol};
+use crate::scan::{py_splitlines_keepends, py_trim, split_byte_order_mark, split_eol};
 
 /// `_TRANSCRIPT_HEADING_FLOOR`: fewer headings than this is not a transcript.
 pub const TRANSCRIPT_HEADING_FLOOR: usize = 2;
@@ -90,7 +90,7 @@ pub fn match_timestamped_speaker_heading(body: &str) -> bool {
 /// `_is_transcript_like_markdown`: does this document use repeated speaker turns?
 #[must_use]
 pub fn is_transcript_like_markdown(text: &str) -> bool {
-    let bodies: Vec<&str> = py_splitlines_keepends(text)
+    let bodies: Vec<&str> = py_splitlines_keepends(split_byte_order_mark(text).1)
         .iter()
         .map(|line| py_trim(split_eol(line).0))
         .collect();

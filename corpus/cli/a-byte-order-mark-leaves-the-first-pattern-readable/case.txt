@@ -1,0 +1,4 @@
+name: A byte order mark at the start of the ignore file is no part of the first pattern
+why: Some editors write the mark in front of a UTF-8 file and show nothing of it. Read as part of the line, it makes a pattern that matches no file, and the file its author meant to protect is rewritten.
+argv: --write --json skipped.md keep.md
+exit_code: 0
