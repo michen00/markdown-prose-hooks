@@ -72,6 +72,13 @@ pub fn split_eol(line: &str) -> (&str, &str) {
     (line, "")
 }
 
+/// `_split_byte_order_mark`: the mark `text` starts with, if any, and the rest.
+#[must_use]
+pub fn split_byte_order_mark(text: &str) -> (&str, &str) {
+    let rest = text.strip_prefix('\u{feff}').unwrap_or(text);
+    text.split_at(text.len() - rest.len())
+}
+
 /// `_split_lines(keepends=True)`: split on `\r\n`, `\n` and `\r`, and nothing else.
 ///
 /// Deliberately not `str::lines` and deliberately not `str.splitlines`. Task 3
@@ -123,9 +130,7 @@ pub fn front_matter_closers(lines: &[&str]) -> &'static [&'static str] {
     let Some(first) = lines.first() else {
         return &[];
     };
-    let opener = split_eol(first).0;
-    // `removeprefix` leaves the string alone when the prefix is absent.
-    let closers: &'static [&'static str] = match opener.strip_prefix('\u{feff}').unwrap_or(opener) {
+    let closers: &'static [&'static str] = match split_eol(first).0 {
         "---" => &["---", "..."],
         "+++" => &["+++"],
         _ => return &[],
@@ -778,10 +783,20 @@ mod tests {
     }
 
     #[test]
-    fn front_matter_needs_a_reachable_closer_and_tolerates_a_bom() {
+    fn a_text_starts_with_at_most_one_byte_order_mark() {
+        assert_eq!(split_byte_order_mark("\u{feff}a"), ("\u{feff}", "a"));
+        assert_eq!(
+            split_byte_order_mark("\u{feff}\u{feff}a"),
+            ("\u{feff}", "\u{feff}a")
+        );
+        assert_eq!(split_byte_order_mark("a\u{feff}"), ("", "a\u{feff}"));
+        assert_eq!(split_byte_order_mark(""), ("", ""));
+    }
+
+    #[test]
+    fn front_matter_needs_a_reachable_closer() {
         let opens = |lines: &[&str]| !front_matter_closers(lines).is_empty();
         assert!(opens(&["---\n", "a: 1\n", "---\n"]));
-        assert!(opens(&["\u{feff}---\n", "---\n"]));
         assert!(opens(&["---\n", "...\n"]));
         assert!(opens(&["---\r\n", "---\r\n"]));
         assert!(!opens(&["---\n", "a: 1\n"]));
@@ -797,10 +812,7 @@ mod tests {
             front_matter_closers(&["+++\n", "a = 1\n", "+++\n"]),
             ["+++"]
         );
-        assert_eq!(
-            front_matter_closers(&["\u{feff}+++\r\n", "+++\r\n"]),
-            ["+++"]
-        );
+        assert_eq!(front_matter_closers(&["+++\r\n", "+++\r\n"]), ["+++"]);
         assert_eq!(front_matter_closers(&["+++\n", "a = 1\n", "---\n"]), none);
         assert_eq!(front_matter_closers(&["+++\n", "a = 1\n", "...\n"]), none);
         assert_eq!(front_matter_closers(&["+++\n", "a = 1\n"]), none);

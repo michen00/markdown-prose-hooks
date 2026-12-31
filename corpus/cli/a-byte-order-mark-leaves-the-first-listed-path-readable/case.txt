@@ -1,0 +1,5 @@
+name: A byte order mark at the start of a file list is no part of the first path
+why: Read as part of the line, the mark names a file that does not exist, and a missing path is skipped in silence. A check over this list then passes without reading the one document it names.
+argv: --fail-on-change --files-from list.txt
+exit_code: 1
+expected: unchanged

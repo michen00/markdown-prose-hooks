@@ -20,7 +20,7 @@ use std::io::{ErrorKind, Read as _};
 use std::path::{Path, PathBuf};
 
 use crate::ignore::{IGNORE_FILE_NAME, IgnoreRules};
-use crate::scan::{py_splitlines_keepends, py_trim, split_eol};
+use crate::scan::{py_splitlines_keepends, py_trim, split_byte_order_mark, split_eol};
 use crate::transcript::is_transcript_like_markdown;
 use crate::unwrap_markdown_prose;
 
@@ -532,7 +532,10 @@ fn collect_input_paths(args: &Args, root: &Path, errors: &mut Vec<String>) -> Ve
         // lone `\r` to `\n` on the way in. The ignore file below is opened with
         // `newline=''` and is not translated, so the two differ on purpose.
         Ok(contents) => {
-            let translated = contents.replace("\r\n", "\n").replace('\r', "\n");
+            let translated = split_byte_order_mark(&contents)
+                .1
+                .replace("\r\n", "\n")
+                .replace('\r', "\n");
             for line in py_splitlines_keepends(&translated)
                 .into_iter()
                 .map(|line| split_eol(line).0)
@@ -585,7 +588,10 @@ fn build_ignore_rules(args: &Args, root: &Path, errors: &mut Vec<String>) -> Ign
     } else {
         None
     };
-    IgnoreRules::new(text.as_deref(), args.exclude.iter().map(String::as_str))
+    IgnoreRules::new(
+        text.as_deref().map(|text| split_byte_order_mark(text).1),
+        args.exclude.iter().map(String::as_str),
+    )
 }
 
 /// `_process_file`: read, transform, optionally rewrite, and report.

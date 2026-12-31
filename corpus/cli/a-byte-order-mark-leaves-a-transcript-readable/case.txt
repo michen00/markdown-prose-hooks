@@ -1,0 +1,5 @@
+name: A byte order mark in front of a transcript does not hide its first speaker
+why: A transcript is known by how many speaker headings it holds, and this one holds the fewest that count. Losing the first to the mark makes the document prose, and its turns are joined.
+argv: --write --json talk.md
+exit_code: 0
+expected: unchanged

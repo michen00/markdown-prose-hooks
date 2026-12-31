@@ -210,8 +210,9 @@ class _Paragraph:
 # verifies it. A second complex function in this file still reports.
 def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PLR0915
     """Return Markdown with soft wraps in paragraph contexts joined."""
-    link_block_lines = _link_block_indexes(lines := _split_lines(text, keepends=True))
-    output: list[str] = []
+    mark, marked = _split_byte_order_mark(text)
+    link_block_lines = _link_block_indexes(lines := _split_lines(marked, keepends=True))
+    output = [mark]
     append_to_output = output.append
     paragraph: _Paragraph | None = None
     paragraphs_unwrapped = 0
@@ -702,7 +703,7 @@ def _front_matter_closers(lines: Sequence[str]) -> frozenset[str]:
     # document. `+++` takes the same test, and only `+++` closes it.
     if not lines:
         return _NO_CLOSERS
-    opener = _split_eol(lines[0])[0].removeprefix('\ufeff')
+    opener = _split_eol(lines[0])[0]
     if (closers := _FRONT_MATTER_CLOSERS.get(opener)) is None:
         return _NO_CLOSERS
     if any(_split_eol(line)[0] in closers for line in lines[1:]):
@@ -999,6 +1000,12 @@ def _split_eol(line: str) -> tuple[str, str]:
     return line, ''
 
 
+def _split_byte_order_mark(text: str) -> tuple[str, str]:
+    """Return the byte order mark that ``text`` starts with, if any, and the rest."""
+    rest = text.removeprefix('\ufeff')
+    return text[: len(text) - len(rest)], rest
+
+
 def _split_lines(text: str, *, keepends: bool = False) -> list[str]:
     r"""Split ``text`` on ``\r\n``, ``\n`` and ``\r``, and on nothing else.
 
@@ -1245,7 +1252,7 @@ def _build_ignore_rules(
     if args.ignore_file is not None or source.is_file():
         try:
             with source.open(encoding='utf-8', newline='') as handle:
-                lines = _split_lines(handle.read())
+                lines = _split_lines(_split_byte_order_mark(handle.read())[1])
         except (OSError, UnicodeDecodeError) as exc:
             errors.append(
                 f'{source.as_posix()}: cannot read --ignore-file '
@@ -1329,7 +1336,7 @@ def _collect_input_paths(
             append_to_paths = paths.append
             # The same three boundaries the transform uses. A list entry holding a
             # vertical tab is one path with an odd character in it, not two paths.
-            for line in _split_lines(contents):
+            for line in _split_lines(_split_byte_order_mark(contents)[1]):
                 if not line.strip():
                     continue
                 if line == _STDIN_ARG:
@@ -1393,7 +1400,7 @@ def _process_file(path: Path, *, write: bool, warnings: list[str]) -> FileReport
 
 def _is_transcript_like_markdown(text: str) -> bool:
     """Return whether ``text`` uses repeated speaker-heading turns."""
-    lines = _split_lines(text)
+    lines = _split_lines(_split_byte_order_mark(text)[1])
     headings = 0
     non_blank = 0
     for index, line in enumerate(lines):

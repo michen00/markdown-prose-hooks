@@ -1,0 +1,4 @@
+name: A document is read past its byte order mark, and the mark is kept
+why: The mark is no part of the line behind it. Read as part of it, the mark turns the first line into prose whatever it holds, so a heading takes in the paragraph under it, a fence loses its code, and a quote stays wrapped. A rewrite puts the mark back, because the bytes a file starts with are its author's choice.
+argv: --write --json code.md heading.md quote.md
+exit_code: 0
