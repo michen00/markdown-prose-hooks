@@ -1,0 +1,5 @@
+name: A list item under a line that starts with a tag may open a fence
+why: To a renderer, this marker cannot interrupt the paragraph above it, so no fence opens there and the two lines at the margin are prose. The author of a numbered step means a fence. A line that starts with a tag is no sure sign of a paragraph, so the lines stay as written.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

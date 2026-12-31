@@ -1,0 +1,5 @@
+name: A blank line in a fence under a self-closing tag leaves two readings
+why: A renderer reads the lines from the tag to the blank line as HTML, so the first fence line opens nothing and the second one opens a block around the two lines below it. An author may well mean the first line as a fence, and then the third one opens a block that never closes. Each line below is code in one reading or the other, so all of them stay as written.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

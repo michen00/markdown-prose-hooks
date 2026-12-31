@@ -19,12 +19,14 @@ from markdown_prose_hooks.unwrap import (
     _collapse_segment,
     _describe_error,
     _ends_table,
+    _is_html_literal,
     _is_ignore_block_end,
     _is_ignore_block_start,
     _is_ignore_directive,
     _match_glob_segment,
     _opens_table,
     _split_components,
+    _starts_html_block,
     main,
     match_blockquote,
     match_list_marker,
@@ -416,6 +418,65 @@ def test_a_blockquote_marker_takes_at_most_one_space() -> None:
 def test_a_fence_belongs_to_the_container_it_opens_in(text: str) -> None:
     """The lines of a code block stay apart."""
     assert unwrap_markdown_prose(text).content == text
+
+
+def test_a_block_level_tag_starts_html_wherever_it_stands() -> None:
+    """CommonMark names the tags that may interrupt a paragraph."""
+    for line in (
+        '<div>',
+        '<DIV class="a">',
+        '</p>',
+        '<hr/>',
+        '<h1',
+        '<td>a</td> b',
+        '<search>',
+        '<source src="a">',
+        '<pre>',
+        '<!-- a',
+        '<!DOCTYPE html>',
+        '<?php',
+    ):
+        assert _starts_html_block(line, interrupts=True)
+
+
+def test_any_other_tag_starts_html_only_alone_and_below_no_paragraph() -> None:
+    """The tag is complete, and nothing follows it on its line."""
+    for line in (
+        '<path>',
+        '<divx>',
+        '</pre>',
+        '</path >',
+        '<Foo />',
+        '<a href="x > y" b=\'c\' d = e:f _g>',
+        '<a b=c/>',
+    ):
+        assert _starts_html_block(line, interrupts=False)
+        assert not _starts_html_block(line, interrupts=True)
+    for line in (
+        '<path> a',
+        '<path',
+        '<path/ >',
+        '<https://a.example>',
+        "<Tabs items={['a']}>",
+        '<a b=>',
+        '<a b="c>',
+        '<a b="c"d>',
+        '<a 1b>',
+        '</path a>',
+        '<div:a>',
+        '<1>',
+        '< path>',
+        'a <path>',
+    ):
+        assert not _starts_html_block(line, interrupts=False)
+
+
+def test_an_html_literal_ends_at_a_delimiter_of_its_own() -> None:
+    """A comment and a raw element do, and every other tag runs to a blank line."""
+    for line in ('<!-- a -->', '<?php', '<!DOCTYPE html>', '<pre>', '<SCRIPT src="a">'):
+        assert _is_html_literal(line)
+    for line in ('<div>', '</div>', '</pre>', '<prefix>', '<Foo />'):
+        assert not _is_html_literal(line)
 
 
 def test_the_ignore_directive_is_matched_exactly() -> None:

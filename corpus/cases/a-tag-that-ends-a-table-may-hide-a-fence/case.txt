@@ -1,0 +1,5 @@
+name: A tag below a table may hide a fence
+why: A table is no paragraph, so GitHub starts HTML at the tag, and the closing fence opens a code block around the last two lines. Other renderers read the tag as one more row or as text, and a fence below it. The last two lines stay as written.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

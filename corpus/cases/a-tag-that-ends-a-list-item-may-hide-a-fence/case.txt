@@ -1,0 +1,5 @@
+name: A tag at the margin below a list item may hide a fence
+why: Renderers disagree about the tag. Some read it as more text of the item, so the next line is a fence. GitHub ends the item there and starts HTML, so the closing fence opens a code block around the last two lines, and they stay as written.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

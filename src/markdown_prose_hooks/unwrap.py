@@ -116,6 +116,24 @@ _MATCH_HEADING: Final[Matcher] = re_compile(r'^#{1,6}(?:\s|$)').match
 _MATCH_HTML_TAG_NAME: Final[Matcher] = re_compile(r'^<([a-zA-Z][a-zA-Z0-9-]*)').match
 _MATCH_GFM_ALERT: Final[Matcher] = re_compile(r'^\[![A-Z][A-Z0-9_-]*\][+-]?$').match
 _RAW_HTML_TAGS: Final = frozenset({'pre', 'script', 'style', 'textarea'})
+# The tags that start a CommonMark HTML block wherever they stand. Version 0.31
+# dropped `source` and added `search`, and renderers follow either list.
+_MATCH_HTML_BLOCK_TAG: Final[Matcher] = re_compile(
+    r'(?ai)^</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|'
+    r'col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|'
+    r'form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|'
+    r'menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|source|summary|'
+    r'table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?=[ >]|/>|$)'
+).match
+# Any other tag starts one only when it is complete and alone on its line.
+_HTML_TAG_NAME: Final = '[a-zA-Z][a-zA-Z0-9-]*'
+_HTML_ATTRIBUTE: Final = (
+    r'[a-zA-Z_:][a-zA-Z0-9_.:-]*'
+    r"""(?: *= *(?:[^ "'=<>`]+|"[^"]*"|'[^']*'))?"""
+)
+_MATCH_LONE_HTML_TAG: Final[Matcher] = re_compile(
+    rf'^<(?:/{_HTML_TAG_NAME} *|{_HTML_TAG_NAME}(?: +{_HTML_ATTRIBUTE})* */?)>$'
+).match
 # Each front matter opener, mapped to the lines that close it: `---` opens YAML
 # and `+++` opens TOML, the form Hugo writes.
 _FRONT_MATTER_CLOSERS: Final = {
@@ -242,6 +260,9 @@ class _FenceTracker:
     in_paragraph: bool = False
     # A list item that holds nothing yet ends at a blank line.
     in_empty_item: bool = False
+    # Whether HTML that runs to a blank line hides the fence lines in it.
+    reads_html: bool = False
+    in_html: bool = False
 
     def holds(self, body: str) -> bool:
         """Return whether ``body`` is inside the open fence or closes it."""
@@ -265,6 +286,8 @@ class _FenceTracker:
 
     def opens(self, body: str) -> bool:
         """Read ``body``, a line outside any fence, and return whether it opens one."""
+        if self.in_html:
+            return False
         depth, inner = _peel_containers(body.expandtabs(4), self.containers)
         inside = depth == len(self.containers)
         after_paragraph, self.in_paragraph = self.in_paragraph, False
@@ -285,8 +308,24 @@ class _FenceTracker:
         elif inner.startswith('    '):
             self.in_paragraph = after_paragraph
         else:
+            html = stripped.startswith('<')
+            if html and self.reads_html:
+                # Renderers differ on a lone tag below a list item or a quote that
+                # ends there, so it counts as HTML.
+                html = _starts_html_block(
+                    stripped, interrupts=after_paragraph and inside
+                )
+                self.in_html = html and not _is_html_literal(stripped)
             self.in_paragraph = not (
-                stripped.startswith('<')
+                html
+                # Some renderers read a lone tag below one of these as HTML.
+                or (
+                    self.reads_html
+                    and (
+                        '|' in _masked_code_spans(stripped)
+                        or _MATCH_LINK_REFERENCE(stripped)
+                    )
+                )
                 or _MATCH_ATX_HEADING(stripped)
                 or _MATCH_STRICT_THEMATIC(stripped)
                 or (after_paragraph and inside and _MATCH_SETEXT(stripped))
@@ -294,6 +333,46 @@ class _FenceTracker:
         if not (after_paragraph and self.in_paragraph):
             self.containers = tuple(containers)
         return self.fence is not None
+
+    def leave_html(self, body: str) -> None:
+        """End the HTML if ``body`` is blank or outside its containers."""
+        if self.in_html:
+            depth, inner = _peel_containers(body.expandtabs(4), self.containers)
+            self.in_html = depth == len(self.containers) and bool(inner.strip(' '))
+
+
+@dataclass(slots=True)
+class _Fences:
+    """The code fences as a renderer reads them, and as their author wrote them.
+
+    A fence line between an HTML tag and the next blank line is HTML to a renderer
+    and a fence to its author, and every fence line below can then differ. A line
+    is code when either reading says so.
+    """
+
+    rendered: _FenceTracker = field(
+        default_factory=lambda: _FenceTracker(reads_html=True)
+    )
+    written: _FenceTracker = field(default_factory=_FenceTracker)
+
+    @property
+    def in_doubt(self) -> bool:
+        """Whether either reading holds a fence in doubt."""
+        return self.rendered.in_doubt or self.written.in_doubt
+
+    def holds(self, body: str) -> bool:
+        """Return whether ``body`` is inside an open fence or closes it."""
+        rendered, written = self.rendered.holds(body), self.written.holds(body)
+        if written and not rendered:
+            self.rendered.opens(body)
+        elif rendered and not written:
+            self.written.opens(body)
+        return rendered or written
+
+    def opens(self, body: str) -> bool:
+        """Read ``body``, a line outside any fence, and return whether it opens one."""
+        rendered, written = self.rendered.opens(body), self.written.opens(body)
+        return rendered or written
 
 
 # The three complexity rules are suppressed here and nowhere else in this
@@ -318,9 +397,10 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
     # A line number rather than a flag so an unclosed region can be reported
     # against the marker that opened it.
     ignore_block_line = 0
-    fences = _FenceTracker()
+    fences = _Fences()
     fences_hold = fences.holds
     fences_open = fences.opens
+    fences_leave_html = fences.rendered.leave_html
     html_literal_terminator = ''
     in_html_block = False
     html_block_tag = ''
@@ -517,6 +597,7 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
             if body in front_matter_closers:
                 in_front_matter = False
             continue
+        fences_leave_html(body)
         if html_literal_terminator:
             flush()
             append_to_output(line)
@@ -829,6 +910,23 @@ def match_opening_html_block(body: str) -> str | None:
     if f'</{name}>' in stripped.lower():
         return None
     return name
+
+
+def _is_html_literal(stripped: str) -> bool:
+    """Return whether ``stripped`` starts HTML that ends at a delimiter of its own."""
+    tag = _MATCH_HTML_TAG_NAME(stripped)
+    return stripped.startswith(('<!', '<?')) or (
+        tag is not None and tag.group(1).lower() in _RAW_HTML_TAGS
+    )
+
+
+def _starts_html_block(stripped: str, *, interrupts: bool) -> bool:
+    """Return whether CommonMark starts an HTML block at ``stripped``."""
+    return (
+        _is_html_literal(stripped)
+        or _MATCH_HTML_BLOCK_TAG(stripped) is not None
+        or (not interrupts and _MATCH_LONE_HTML_TAG(stripped) is not None)
+    )
 
 
 def _match_opening_html_literal_terminator(body: str) -> str | None:

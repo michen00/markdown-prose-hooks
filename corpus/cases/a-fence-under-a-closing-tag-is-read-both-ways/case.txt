@@ -1,0 +1,5 @@
+name: A closing tag above a fence leaves two readings
+why: A closing tag starts an HTML block too, and one that ends a longer block leaves that block running. Either way the HTML goes on to the blank line and takes the first fence line with it, so a renderer and an author disagree about every fence line below. Both lines of code stay as written.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

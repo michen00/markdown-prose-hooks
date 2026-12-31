@@ -1,0 +1,5 @@
+name: A tag below a definition may hide a fence
+why: A footnote definition ends at a tag at the margin, and some renderers end a link definition there too. The tag then starts HTML, and the closing fence opens a code block around the last two lines, so they stay as written.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

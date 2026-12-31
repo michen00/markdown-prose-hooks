@@ -8,12 +8,17 @@
 //! that item ends. When a line is outside several containers, the outermost of
 //! them decides. The tracker reads every line that the front matter, HTML and
 //! fence branches of the main loop leave to it.
+//!
+//! `Fences` holds two trackers, because a fence line between an HTML tag and the
+//! next blank line is HTML to a renderer and a fence to its author.
 
 use std::borrow::Cow;
 
+use crate::code_span::contains_unmasked_pipe;
 use crate::scan::{
-    is_atx_heading, is_closing_fence, is_setext_line, is_strict_thematic_break,
-    match_bare_list_marker, match_blockquote, match_list_marker, match_opening_fence,
+    is_atx_heading, is_closing_fence, is_html_literal, is_link_reference, is_setext_line,
+    is_strict_thematic_break, match_bare_list_marker, match_blockquote, match_list_marker,
+    match_opening_fence, starts_html_block,
 };
 
 /// `_QUOTE`: a blockquote's entry in a container stack, where a list item's is
@@ -25,21 +30,26 @@ const QUOTE: usize = 0;
 const INTERRUPTING_MARKERS: [&str; 5] = ["-", "+", "*", "1.", "1)"];
 
 /// `_FenceTracker`: what the lines read so far leave open.
+// Each flag is one fact about the lines read so far, as in the Python.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Default)]
-pub struct FenceTracker {
+struct FenceTracker {
     /// Outermost first: `QUOTE`, or the columns that indent a list item's content.
     containers: Vec<usize>,
     fence: Option<(char, usize)>,
-    pub in_doubt: bool,
+    in_doubt: bool,
     /// A paragraph may continue on a line outside its containers.
     in_paragraph: bool,
     /// A list item that holds nothing yet ends at a blank line.
     in_empty_item: bool,
+    /// Whether HTML that runs to a blank line hides the fence lines in it.
+    reads_html: bool,
+    in_html: bool,
 }
 
 impl FenceTracker {
     /// Is `body` inside the open fence, or the line that closes it?
-    pub fn holds(&mut self, body: &str) -> bool {
+    fn holds(&mut self, body: &str) -> bool {
         let Some((fence_char, fence_len)) = self.fence else {
             return false;
         };
@@ -65,7 +75,10 @@ impl FenceTracker {
     }
 
     /// Read `body`, a line outside any fence. Does it open one?
-    pub fn opens(&mut self, body: &str) -> bool {
+    fn opens(&mut self, body: &str) -> bool {
+        if self.in_html {
+            return false;
+        }
         let line = expand_tabs(body);
         let (depth, mut inner) = peel_containers(&line, &self.containers);
         let inside = depth == self.containers.len();
@@ -86,7 +99,17 @@ impl FenceTracker {
         } else if inner.starts_with("    ") {
             self.in_paragraph = after_paragraph;
         } else {
-            self.in_paragraph = !(stripped.starts_with('<')
+            let mut html = stripped.starts_with('<');
+            if html && self.reads_html {
+                // Renderers differ on a lone tag below a list item or a quote that
+                // ends there, so it counts as HTML.
+                html = starts_html_block(stripped, after_paragraph && inside);
+                self.in_html = html && !is_html_literal(stripped);
+            }
+            self.in_paragraph = !(html
+                // Some renderers read a lone tag below one of these as HTML.
+                || (self.reads_html
+                    && (contains_unmasked_pipe(stripped) || is_link_reference(stripped)))
                 || is_atx_heading(stripped)
                 || is_strict_thematic_break(stripped)
                 || (after_paragraph && inside && is_setext_line(stripped)));
@@ -98,6 +121,64 @@ impl FenceTracker {
             self.containers.append(&mut opened);
         }
         self.fence.is_some()
+    }
+
+    /// End the HTML if `body` is blank or outside its containers.
+    fn leave_html(&mut self, body: &str) {
+        if self.in_html {
+            let line = expand_tabs(body);
+            let (depth, inner) = peel_containers(&line, &self.containers);
+            self.in_html = depth == self.containers.len() && !inner.trim_matches(' ').is_empty();
+        }
+    }
+}
+
+/// `_Fences`: the code fences as a renderer reads them, and as their author wrote
+/// them. A line is code when either reading says so.
+pub struct Fences {
+    rendered: FenceTracker,
+    written: FenceTracker,
+}
+
+impl Default for Fences {
+    fn default() -> Self {
+        Self {
+            rendered: FenceTracker {
+                reads_html: true,
+                ..FenceTracker::default()
+            },
+            written: FenceTracker::default(),
+        }
+    }
+}
+
+impl Fences {
+    /// Does either reading hold a fence in doubt?
+    #[must_use]
+    pub fn in_doubt(&self) -> bool {
+        self.rendered.in_doubt || self.written.in_doubt
+    }
+
+    /// Is `body` inside an open fence, or the line that closes it?
+    pub fn holds(&mut self, body: &str) -> bool {
+        let (rendered, written) = (self.rendered.holds(body), self.written.holds(body));
+        if written && !rendered {
+            self.rendered.opens(body);
+        } else if rendered && !written {
+            self.written.opens(body);
+        }
+        rendered || written
+    }
+
+    /// Read `body`, a line outside any fence. Does it open one?
+    pub fn opens(&mut self, body: &str) -> bool {
+        let (rendered, written) = (self.rendered.opens(body), self.written.opens(body));
+        rendered || written
+    }
+
+    /// End the HTML if `body` is blank or outside its containers.
+    pub fn leave_html(&mut self, body: &str) {
+        self.rendered.leave_html(body);
     }
 }
 

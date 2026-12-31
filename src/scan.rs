@@ -394,7 +394,11 @@ pub fn is_link_reference(body: &str) -> bool {
 /// `_MATCH_HTML_TAG_NAME`: the tag name of an opening tag, case preserved.
 #[must_use]
 pub fn match_html_tag_name(body: &str) -> Option<&str> {
-    let rest = body.strip_prefix('<')?;
+    Some(split_tag_name(body.strip_prefix('<')?)?.0)
+}
+
+/// The tag name that `rest` starts with, and what follows it.
+fn split_tag_name(rest: &str) -> Option<(&str, &str)> {
     if !rest.as_bytes().first()?.is_ascii_alphabetic() {
         return None;
     }
@@ -403,7 +407,7 @@ pub fn match_html_tag_name(body: &str) -> Option<&str> {
         .iter()
         .position(|b| !(b.is_ascii_alphanumeric() || *b == b'-'))
         .unwrap_or(rest.len());
-    Some(&rest[..end])
+    Some(rest.split_at(end))
 }
 
 /// `match_opening_html_block`: the tag name of a block that stays open.
@@ -435,6 +439,86 @@ pub fn match_opening_html_block(body: &str) -> Option<String> {
         return None;
     }
     Some(name)
+}
+
+/// `_is_html_literal`: does `stripped` start HTML that ends at a delimiter of its
+/// own?
+#[must_use]
+pub fn is_html_literal(stripped: &str) -> bool {
+    stripped.starts_with("<!")
+        || stripped.starts_with("<?")
+        || match_html_tag_name(stripped)
+            .is_some_and(|name| is_raw_html_tag(&name.to_ascii_lowercase()))
+}
+
+/// `_starts_html_block`: does CommonMark start an HTML block at `stripped`?
+///
+/// A complete tag of any other name starts one only when it is alone on its line
+/// and `interrupts` no paragraph.
+#[must_use]
+pub fn starts_html_block(stripped: &str, interrupts: bool) -> bool {
+    is_html_literal(stripped)
+        || is_html_block_tag(stripped)
+        || (!interrupts && is_lone_html_tag(stripped))
+}
+
+/// `_MATCH_HTML_BLOCK_TAG`: a tag that starts an HTML block wherever it stands.
+fn is_html_block_tag(body: &str) -> bool {
+    let Some(rest) = body.strip_prefix('<') else {
+        return false;
+    };
+    let Some((name, rest)) = split_tag_name(rest.strip_prefix('/').unwrap_or(rest)) else {
+        return false;
+    };
+    HTML_BLOCK_TAGS
+        .split(' ')
+        .any(|tag| name.eq_ignore_ascii_case(tag))
+        && (rest.is_empty() || rest.starts_with([' ', '>']) || rest.starts_with("/>"))
+}
+
+/// `_MATCH_LONE_HTML_TAG`: one complete tag, and nothing after it.
+fn is_lone_html_tag(body: &str) -> bool {
+    if let Some(rest) = body.strip_prefix("</") {
+        return split_tag_name(rest).is_some_and(|(_, rest)| rest.trim_start_matches(' ') == ">");
+    }
+    let Some((_, mut rest)) = body.strip_prefix('<').and_then(split_tag_name) else {
+        return false;
+    };
+    loop {
+        let next = rest.trim_start_matches(' ');
+        if matches!(next, ">" | "/>") {
+            return true;
+        }
+        if next.len() == rest.len() {
+            return false;
+        }
+        let Some(after) = strip_html_attribute(next) else {
+            return false;
+        };
+        rest = after;
+    }
+}
+
+/// `_HTML_ATTRIBUTE`: what follows the attribute that `body` starts with.
+fn strip_html_attribute(body: &str) -> Option<&str> {
+    if !body.starts_with(|c: char| c.is_ascii_alphabetic() || matches!(c, '_' | ':')) {
+        return None;
+    }
+    let rest = body.trim_start_matches(|c: char| {
+        c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '-')
+    });
+    let Some(value) = rest.trim_start_matches(' ').strip_prefix('=') else {
+        return Some(rest);
+    };
+    let value = value.trim_start_matches(' ');
+    for quote in ['"', '\''] {
+        if let Some(quoted) = value.strip_prefix(quote) {
+            return Some(quoted.split_once(quote)?.1);
+        }
+    }
+    let after =
+        value.trim_start_matches(|c| !matches!(c, ' ' | '"' | '\'' | '=' | '<' | '>' | '`'));
+    (after.len() < value.len()).then_some(after)
 }
 
 /// `_match_opening_html_literal_terminator`: what would close a raw HTML literal.
@@ -548,6 +632,15 @@ pub fn is_gfm_alert(body: &str) -> bool {
 pub fn is_raw_html_tag(name: &str) -> bool {
     matches!(name, "pre" | "script" | "style" | "textarea")
 }
+
+/// The names in `_MATCH_HTML_BLOCK_TAG`. Version 0.31 of CommonMark dropped
+/// `source` and added `search`, and renderers follow either list.
+const HTML_BLOCK_TAGS: &str = "\
+    address article aside base basefont blockquote body caption center col \
+    colgroup dd details dialog dir div dl dt fieldset figcaption figure footer \
+    form frame frameset h1 h2 h3 h4 h5 h6 head header hr html iframe legend li \
+    link main menu menuitem nav noframes ol optgroup option p param search \
+    section source summary table tbody td tfoot th thead title tr track ul";
 
 /// Count leading ASCII spaces, stopping at four so the caller can reject `> 3`.
 fn leading_spaces(bytes: &[u8]) -> usize {
@@ -1009,6 +1102,77 @@ mod tests {
         // Both lowercasings have to happen, in either direction of mismatch.
         assert_eq!(match_opening_html_block("<DIV>x</div>"), None);
         assert_eq!(match_opening_html_block("<div>x</DIV>"), None);
+    }
+
+    #[test]
+    fn a_block_level_tag_starts_html_wherever_it_stands() {
+        // The vectors `tests/test_unwrap.py` holds too, here and below.
+        for line in [
+            "<div>",
+            "<DIV class=\"a\">",
+            "</p>",
+            "<hr/>",
+            "<h1",
+            "<td>a</td> b",
+            "<search>",
+            "<source src=\"a\">",
+            "<pre>",
+            "<!-- a",
+            "<!DOCTYPE html>",
+            "<?php",
+        ] {
+            assert!(starts_html_block(line, true), "{line}");
+        }
+    }
+
+    #[test]
+    fn any_other_tag_starts_html_only_alone_and_below_no_paragraph() {
+        for line in [
+            "<path>",
+            "<divx>",
+            "</pre>",
+            "</path >",
+            "<Foo />",
+            "<a href=\"x > y\" b='c' d = e:f _g>",
+            "<a b=c/>",
+        ] {
+            assert!(starts_html_block(line, false), "{line}");
+            assert!(!starts_html_block(line, true), "{line}");
+        }
+        for line in [
+            "<path> a",
+            "<path",
+            "<path/ >",
+            "<https://a.example>",
+            "<Tabs items={['a']}>",
+            "<a b=>",
+            "<a b=\"c>",
+            "<a b=\"c\"d>",
+            "<a 1b>",
+            "</path a>",
+            "<div:a>",
+            "<1>",
+            "< path>",
+            "a <path>",
+        ] {
+            assert!(!starts_html_block(line, false), "{line}");
+        }
+    }
+
+    #[test]
+    fn an_html_literal_ends_at_a_delimiter_of_its_own() {
+        for line in [
+            "<!-- a -->",
+            "<?php",
+            "<!DOCTYPE html>",
+            "<pre>",
+            "<SCRIPT src=\"a\">",
+        ] {
+            assert!(is_html_literal(line), "{line}");
+        }
+        for line in ["<div>", "</div>", "</pre>", "<prefix>", "<Foo />"] {
+            assert!(!is_html_literal(line), "{line}");
+        }
     }
 
     #[test]
