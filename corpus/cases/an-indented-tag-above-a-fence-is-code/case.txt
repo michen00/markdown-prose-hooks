@@ -1,0 +1,4 @@
+name: A tag that is indented as code hides no fence
+why: Four spaces make the first line a code block and not HTML, so the next line opens a fence for a renderer and for an author. The two lines after the blank line belong to it and stay as written, and the paragraph below unwraps.
+paragraphs_unwrapped: 1
+line_breaks_removed: 1
