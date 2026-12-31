@@ -180,6 +180,11 @@ pub const FRAGMENTS: &[&str] = &[
     "</div>",
     "<div>closed on its own line</div>",
     "<br/>",
+    // Tags whose HTML runs to the next blank line, with a fence that is open
+    // there and one that has closed. To a renderer, the first one leaves a fence
+    // open, and the quote keeps that from reaching the end of the document.
+    "> </div>\n> ```\n>\n> ```",
+    "<hr/>\n```\ncode\n```",
     "<pre>",
     "</pre>",
     "<!-- an open comment",
@@ -425,7 +430,7 @@ mod tests {
         COMMENT_CLOSE, COMMENT_OPEN, IGNORE_BLOCK_END, IGNORE_BLOCK_START, IGNORE_DIRECTIVE,
         is_ignore_block_end, is_ignore_block_start, is_ignore_directive, is_list_line,
         match_blockquote, match_list_marker, match_opening_fence, match_opening_html_block,
-        match_opening_html_literal_terminator, py_trim, split_blockquote_stack,
+        match_opening_html_literal_terminator, py_trim, split_blockquote_stack, starts_html_block,
     };
     use crate::table::opens_table;
 
@@ -552,6 +557,25 @@ mod tests {
         assert!(
             has(|f| f.starts_with("```") && match_opening_fence(f).is_none()),
             "no code span that looks like a fence"
+        );
+    }
+
+    #[test]
+    fn the_bank_reaches_a_fence_under_a_tag() {
+        let reaches = |size, test: fn(&[&str]) -> bool| {
+            FRAGMENTS.iter().any(|f| {
+                let lines: Vec<_> = f.split('\n').map(|l| split_blockquote_stack(l).1).collect();
+                lines.windows(size).any(test)
+            })
+        };
+        assert!(
+            reaches(3, |run| {
+                run[0].starts_with("</")
+                    && starts_html_block(run[0], true)
+                    && match_opening_fence(run[1]).is_some()
+                    && run[2].is_empty()
+            }),
+            "no blank line in a fence under a tag"
         );
     }
 

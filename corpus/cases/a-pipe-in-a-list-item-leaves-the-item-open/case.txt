@@ -1,0 +1,5 @@
+name: A pipe in a list item leaves the item open for a lazy line
+why: The first line is text and not a table row, so the second one continues it and the fence opens inside the item. The fence line at the margin is outside the item. A renderer opens a new fence there, and an author closes the first one, so every line below stays as written.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

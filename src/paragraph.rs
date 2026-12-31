@@ -14,7 +14,7 @@
 
 use crate::UnwrapResult;
 use crate::code_span::contains_unmasked_pipe;
-use crate::container::FenceTracker;
+use crate::container::Fences;
 use crate::label::{is_label_line, is_speaker_prefix, is_whole_line_bold};
 use crate::links::link_block_indexes;
 use crate::scan::{
@@ -127,7 +127,7 @@ struct Unwrapper<'a> {
     line_breaks_removed: usize,
     html_literal_terminator: Option<&'static str>,
     html_block_tag: Option<String>,
-    fences: FenceTracker,
+    fences: Fences,
     bq_html_literal_terminator: Option<&'static str>,
     bq_html_block_tag: Option<String>,
     /// How many blockquote levels the line that armed `bq_html_block_tag` or
@@ -177,7 +177,7 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
         line_breaks_removed: 0,
         html_literal_terminator: None,
         html_block_tag: None,
-        fences: FenceTracker::default(),
+        fences: Fences::default(),
         bq_html_literal_terminator: None,
         bq_html_block_tag: None,
         bq_depth: 0,
@@ -207,6 +207,8 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
             }
             continue;
         }
+
+        state.fences.leave_html(body);
 
         // 3. A raw HTML literal — comment, PI, CDATA, declaration.
         if let Some(terminator) = state.html_literal_terminator {
@@ -242,7 +244,7 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
         if state.fences.holds(body) {
             state.flush();
             state.output.push_str(line);
-            if state.fences.in_doubt && is_ignore_block_end(body) {
+            if state.fences.in_doubt() && is_ignore_block_end(body) {
                 state.ignore_block_line = 0;
             }
             continue;

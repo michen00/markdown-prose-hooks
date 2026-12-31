@@ -1,0 +1,4 @@
+name: Two readings of a fence can meet again
+why: A renderer takes the first closing fence for an opening one and reads down to the end of the second block as code. An author reads two blocks. The last fence line closes both, because a fence line that names a language closes nothing, so the paragraph below is prose either way and unwraps.
+paragraphs_unwrapped: 1
+line_breaks_removed: 1

@@ -448,6 +448,8 @@ An inline code span opened on one line and closed on the next is not recognized,
 
 When a list item ends before the code fence inside it closes, every line below stays as written until a quote around the item ends, because a renderer and the author can disagree about which of them are code. The usual cause is a closing fence at the margin. Indent it to match the item, and the prose below unwraps.
 
+A renderer can read a code fence directly below an HTML tag as HTML, where its author means a fence. A line that is code in either reading stays as written, so prose further down can stay wrapped. A blank line between the tag and the fence settles it.
+
 ## Documentation [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/michen00/markdown-prose-hooks)
 
 - [Releases](https://github.com/michen00/markdown-prose-hooks/releases) — what changed in each version
