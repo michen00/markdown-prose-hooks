@@ -1,5 +1,5 @@
 name: a bare pipe in prose stays wrapped
-why: A bare pipe is ambiguous enough to stay structural; every GFM table row has one, so this check is what protects tables.
+why: A bare pipe is ambiguous enough to stay structural; it may belong to a table that GFM does not recognize, such as one without a delimiter row.
 paragraphs_unwrapped: 0
 line_breaks_removed: 0
 expected: unchanged

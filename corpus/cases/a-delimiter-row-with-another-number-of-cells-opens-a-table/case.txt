@@ -1,0 +1,5 @@
+name: a delimiter row with another number of cells than its header keeps the lines below it
+why: GitHub reads all of these lines as one paragraph, but the author drew a table, so the lines below the hyphens may be rows.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

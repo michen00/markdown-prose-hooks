@@ -25,6 +25,7 @@ use crate::scan::{
     match_opening_html_block, match_opening_html_literal_terminator, peel_blockquote_levels,
     py_splitlines_keepends, py_trim, py_trim_end, py_trim_start, split_blockquote_stack, split_eol,
 };
+use crate::table::{ends_table, opens_table};
 
 /// Prefixes that carry their own block-level grammar wherever they appear.
 ///
@@ -166,6 +167,7 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
     let link_block = link_block_indexes(&bodies);
     let front_matter_closers = front_matter_closers(&lines);
     let mut in_front_matter = !front_matter_closers.is_empty();
+    let mut in_table = false;
     let mut state = Unwrapper {
         output: String::with_capacity(text.len()),
         paragraph: None,
@@ -188,6 +190,10 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
     for (index, line) in lines.iter().enumerate() {
         let body = bodies[index];
         let eol = split_eol(line).1;
+
+        // Above the guards, because the blank line that ends a table may stand
+        // in an HTML run they consume.
+        in_table = in_table && !ends_table(body);
 
         // 1 and 2. Front matter passes through whole. The first line cannot
         // close it, or a document opening `---` would leave immediately.
@@ -302,6 +308,14 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
             continue;
         }
 
+        // A row needs no pipe. One that leaves an HTML tag open takes its usual
+        // path, and the table goes on once the tag closes.
+        if in_table && match_opening_html_block(split_blockquote_stack(body).1).is_none() {
+            state.flush();
+            state.output.push_str(line);
+            continue;
+        }
+
         // 8. The marker that opens one.
         if is_ignore_block_start(body) {
             state.flush();
@@ -344,6 +358,16 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
         // worse than doing nothing visibly.
         let armed = state.directive_armed;
         state.directive_armed = false;
+
+        // A header row may carry no pipe either, so only the line below tells it
+        // from prose.
+        if bodies
+            .get(index + 1)
+            .is_some_and(|next| opens_table(body, next))
+        {
+            state.flush();
+            in_table = true;
+        }
 
         // 11. A line inside a run of link-only lines is structure, so it neither
         // joins its neighbors nor absorbs the prose either side of it. The
@@ -799,6 +823,11 @@ mod tests {
         assert_eq!(content(text), text);
         // A pipe inside a code span is literal text, so this one does join.
         assert_eq!(content("a `x | y`\nb\n"), "a `x | y` b\n");
+        // A row needs no pipe, and a blank line ends the table.
+        assert_eq!(
+            content("| a |\n|---|\none\ntwo\n\nthree\nfour\n"),
+            "| a |\n|---|\none\ntwo\n\nthree four\n"
+        );
     }
 
     #[test]

@@ -1,0 +1,5 @@
+name: a quoted table that opens on a list marker line keeps a row without a pipe
+why: The quote opens after the list marker on the first line and at the start of every line below it.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

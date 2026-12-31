@@ -1,0 +1,5 @@
+name: a table that opens on a list marker line inside a quote keeps a row without a pipe
+why: The header row starts after both markers, so its cells are counted without them.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

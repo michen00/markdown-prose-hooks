@@ -1,0 +1,5 @@
+name: a line that only resembles the start of a block does not end a table
+why: A hash without a space is no heading, and inline HTML with text after it is no HTML block, so the lines below them are rows too.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

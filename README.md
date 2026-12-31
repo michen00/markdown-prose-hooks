@@ -423,7 +423,7 @@ The conservative boundary is the feature. Every one of these is left exactly as 
 
 - Fenced code blocks, including tilde fences and nested longer fences
 - YAML and TOML front matter
-- GFM tables, and any line carrying a pipe outside an inline code span
+- GFM tables, including their rows without a pipe, and any line carrying a pipe outside an inline code span
 - List structure: markers, nesting, indentation, and single-letter enumerators (`a.`, `b)`) as whole lines
 - Blockquote shape, including quoted fences and quoted HTML
 - Hard breaks (two trailing spaces, or a backslash)
@@ -440,7 +440,9 @@ The two hard-break syntaxes are not interchangeable outside this tool. Every ren
 
 ### Known limitations
 
-A **bare** pipe in running prose is treated as table syntax, so the line carrying it is left as written and the prose on either side of it joins separately. This is deliberate. Every row of a GFM table contains a pipe, so the pipe test is what protects tables; narrowing it to real tables needs full table state rather than a delimiter-row lookahead, because body rows do not follow a delimiter row. Corrupting a table is a worse outcome than declining to join a line. A pipe inside an inline code span does **not** block unwrapping — code spans are masked before the test.
+A **bare** pipe in running prose is treated as table syntax, so the line carrying it is left as written and the prose on either side of it joins separately. This is deliberate. The line may belong to a table that GitHub does not recognize, such as one without a delimiter row, and corrupting a table is a worse outcome than declining to join a line. A pipe inside an inline code span does **not** block unwrapping — code spans are masked before the test.
+
+GitHub reads every line directly below a table as one more row, with or without a pipe, up to a blank line or the start of another block. Prose there is therefore left as written, and a blank line above it lets it join. The same goes for some places where GitHub reads no row, such as directly below a quote or a list item that ends in a table, in a quote directly below a table, and below a delimiter row with another number of cells than its header row.
 
 An inline code span opened on one line and closed on the next is not recognized, since the matcher works a line at a time.
 

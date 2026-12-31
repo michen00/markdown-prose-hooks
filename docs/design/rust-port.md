@@ -161,6 +161,7 @@ The Python is one long module: `unwrap.py` was 1204 lines when this was written 
 | `label.rs` | label, speaker, and bracketed-line classification |
 | `links.rs` | link-only lines and link-block indexes |
 | `container.rs` | the quotes and list items around a line, and the fence open in them |
+| `table.rs` | the two rows that open a GFM table, and the lines that end it |
 | `paragraph.rs` | the accumulator and the row-wise flush |
 | `transcript.rs` | `is_transcript_like_markdown` |
 | `ignore.rs` | the glob subset and the `.unwrapignore` reader |

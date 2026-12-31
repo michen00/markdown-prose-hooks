@@ -1,0 +1,4 @@
+name: the header row of a table does not join the prose above it
+why: GFM reads the last line above the delimiter row as the header, even a line without a pipe, so joining it to the prose above changes the header.
+paragraphs_unwrapped: 1
+line_breaks_removed: 1

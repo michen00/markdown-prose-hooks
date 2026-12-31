@@ -1,0 +1,5 @@
+name: hyphens with a colon are a delimiter row without any pipe
+why: A colon is what tells the delimiter row of a one-column table from the underline of a heading.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

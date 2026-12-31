@@ -154,6 +154,15 @@ pub const FRAGMENTS: &[&str] = &[
     // Tables, and pipes hidden inside code spans of one, two and three ticks.
     "| a | b |",
     "| - | - |",
+    // A header with its delimiter row, drawn whole because two single draws
+    // rarely meet. The draws below one of these are its rows until one ends it.
+    "| a | b |\n| - | - |",
+    "name\n--:",
+    "> - | a |\n>   | - |",
+    // A row that leaves a tag open, and hyphens that a backslash keeps from
+    // being a delimiter row.
+    "| a |\n| - |\n<kbd>x\ny</kbd>",
+    "name\n--\\|",
     "a `x | y` span",
     "a ``x | y`` span",
     "a ```x | y``` span",
@@ -413,6 +422,7 @@ mod tests {
         match_list_marker, match_opening_fence, match_opening_html_block,
         match_opening_html_literal_terminator, py_trim, split_blockquote_stack,
     };
+    use crate::table::opens_table;
 
     /// What a fragment holds between its comment delimiters, when it spans lines.
     ///
@@ -428,6 +438,12 @@ mod tests {
         Some(py_trim(inner))
     }
 
+    fn is_table_opener(fragment: &str) -> bool {
+        fragment
+            .split_once('\n')
+            .is_some_and(|(header, delimiter)| opens_table(header, delimiter))
+    }
+
     #[test]
     fn the_bank_reaches_its_hazards() {
         let has = |predicate: fn(&str) -> bool| FRAGMENTS.iter().any(|f| predicate(f));
@@ -441,6 +457,12 @@ mod tests {
         assert!(has(|f| f.contains("<?")), "no processing instruction");
         assert!(has(|f| f.starts_with("<!DOCTYPE")), "no declaration");
         assert!(has(|f| f.contains('|')), "no table pipe");
+        assert!(has(is_table_opener), "no table opener");
+        assert!(has(|f| f.contains("\\|")), "no escaped pipe");
+        assert!(
+            has(|f| f.starts_with("> ") && is_table_opener(f)),
+            "no quoted table opener"
+        );
         assert!(has(|f| f.starts_with("> ")), "no blockquote");
         assert!(has(is_speaker_prefix), "no speaker prefix");
         assert!(has(is_ignore_directive), "no ignore directive");

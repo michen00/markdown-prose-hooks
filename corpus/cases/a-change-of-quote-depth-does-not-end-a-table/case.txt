@@ -1,0 +1,5 @@
+name: a line directly below a table stays wrapped, inside the quote of the table or not
+why: GitHub ends the table where the depth changes, but an author who drops a marker may still mean a row, and a blank line ends the table for both.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

@@ -109,6 +109,10 @@ _LINK_BLOCK_FLOOR: Final = 2
 # structural. A real table's own delimiters sit outside backticks and survive
 # masking, so the guards keep protecting tables.
 _SUB_CODE_SPAN = re_compile(r'(`+)(?:(?!\1).)*\1').sub
+_MATCH_DELIMITER_ROW: Final[Matcher] = re_compile(
+    r'^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$',
+).match
+_MATCH_HEADING: Final[Matcher] = re_compile(r'^#{1,6}(?:\s|$)').match
 _MATCH_HTML_TAG_NAME: Final[Matcher] = re_compile(r'^<([a-zA-Z][a-zA-Z0-9-]*)').match
 _MATCH_GFM_ALERT: Final[Matcher] = re_compile(r'^\[![A-Z][A-Z0-9_-]*\][+-]?$').match
 _RAW_HTML_TAGS: Final = frozenset({'pre', 'script', 'style', 'textarea'})
@@ -336,6 +340,7 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
     # How many blockquote levels the open comment's first line carried. A
     # comment whose lines carry different depths is no marker.
     comment_depth = 0
+    in_table = False
 
     def flush() -> None:
         """Emit the buffered paragraph, joining multi-line buffers into one line."""
@@ -495,6 +500,11 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
     for index, line in enumerate(lines):
         body, eol = _split_eol(line)
 
+        # Above the guards, because the blank line that ends a table may stand in
+        # an HTML run they consume.
+        if in_table and _ends_table(body):
+            in_table = False
+
         if index == 0 and in_front_matter:
             flush()
             append_to_output(line)
@@ -617,6 +627,15 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
             emit_pass_through(line, body)
             continue
 
+        # A row needs no pipe. One that leaves an HTML tag open takes its usual
+        # path, and the table goes on once the tag closes.
+        if in_table and (
+            match_opening_html_block(_split_blockquote_stack(body)[1]) is None
+        ):
+            flush()
+            append_to_output(line)
+            continue
+
         if _is_ignore_block_start(body):
             flush()
             append_to_output(line)
@@ -650,6 +669,14 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
         # doing nothing visibly.
         armed = directive_armed
         directive_armed = False
+
+        # A header row may carry no pipe either, so only the line below tells it
+        # from prose.
+        if index + 1 < len(lines) and (
+            _opens_table(body, _split_eol(lines[index + 1])[0])
+        ):
+            flush()
+            in_table = True
 
         # A line inside a run of link-only lines is structure, not prose, so it
         # neither joins its neighbors nor absorbs the prose either side of it.
@@ -938,6 +965,40 @@ def _masked_code_spans(body: str) -> str:
     """Return ``body`` with every inline code span blanked out to spaces."""
     # Same length out as in, so a caller may still reason about columns.
     return _SUB_CODE_SPAN(lambda match: ' ' * len(match.group()), body)
+
+
+def _opens_table(header: str, delimiter: str) -> bool:
+    """Return ``True`` if these two lines are the first two rows of a table."""
+    # GitHub also wants as many cells in one as in the other, but an author who
+    # drops a cell still means a table.
+    row = _split_blockquote_stack(delimiter)[1].strip()
+    if _MATCH_DELIMITER_ROW(row) is None:
+        return False
+    # Hyphens alone underline a heading, and a hyphen before a space is a bullet.
+    if _MATCH_SETEXT(row) is not None or _MATCH_LIST(row) is not None:
+        return False
+    content = _split_blockquote_stack(header)[1]
+    while (match := _MATCH_LIST_MARKER(content)) is not None:
+        content = _split_blockquote_stack(content[match.end() :])[1]
+    return not _ends_table(content)
+
+
+def _ends_table(body: str) -> bool:
+    """Return ``True`` if ``body`` ends the table above it."""
+    # Every line named here ends a paragraph too, so a table never lets lines
+    # join that would stay apart without it. A line that only resembles another
+    # block is still a row, and a change of quote depth does not end the table.
+    content = _split_blockquote_stack(body)[1]
+    stripped = content.strip()
+    return (
+        # A pipe alone holds no cell, and a no-break space is one.
+        content.strip(' \t') in {'', '|'}
+        or stripped.startswith(('<!', '<?'))
+        or _MATCH_HEADING(stripped) is not None
+        or _MATCH_LIST(stripped) is not None
+        or _MATCH_THEMATIC(stripped) is not None
+        or match_opening_fence(content) is not None
+    )
 
 
 def _is_container_structural_break(content: str) -> bool:
