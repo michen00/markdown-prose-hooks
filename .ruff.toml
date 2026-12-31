@@ -21,21 +21,19 @@ ignore = [
   'RUF002',  # ambiguous-unicode-character-docstring
   'RUF003',  # ambiguous-unicode-character-comment
 ]
-# The google convention turns D401 (imperative mood) off; this repository wants it.
-# The rest are preview rules, and explicit-preview-rules keeps ALL from adding others.
-preview = true
-explicit-preview-rules = true
+preview = true  # for the D42x and DOC rules
+explicit-preview-rules = true  # keeps 'ALL' from selecting other preview rules
 extend-select = [
-  'D401',
-  'D420',  # incorrect-docstring-section-order
+  'D401',  # non-imperative-mood (off in the google convention)
+  'D420',  # incorrect-section-order
   'D421',  # property-docstring-starts-with-verb
-  'DOC102',  # extraneous-docstring-parameter
-  'DOC201',  # missing-docstring-returns-section
-  'DOC202',  # extraneous-docstring-returns-section
-  'DOC402',  # missing-docstring-yields-section
-  'DOC403',  # extraneous-docstring-yields-section
-  'DOC501',  # undocumented-raised-exception
-  'DOC502',  # extraneous-docstring-exception
+  'DOC102',  # docstring-extraneous-parameter
+  'DOC201',  # docstring-missing-returns
+  'DOC202',  # docstring-extraneous-returns
+  'DOC402',  # docstring-missing-yields
+  'DOC403',  # docstring-extraneous-yields
+  'DOC501',  # docstring-missing-exception
+  'DOC502',  # docstring-extraneous-exception
 ]
 fixable = ['ALL']
 unfixable = []
