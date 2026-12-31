@@ -1326,6 +1326,7 @@ def _collect_input_paths(
                 f'({_describe_error(exc)})',
             )
         else:
+            append_to_paths = paths.append
             # The same three boundaries the transform uses. A list entry holding a
             # vertical tab is one path with an odd character in it, not two paths.
             for line in _split_lines(contents):
@@ -1342,7 +1343,7 @@ def _collect_input_paths(
                         f'pipe; use ./{_STDIN_ARG} for a file named that',
                     )
                     continue
-                paths.append(line)
+                append_to_paths(line)
     return paths, errors
 
 
