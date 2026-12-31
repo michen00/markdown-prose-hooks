@@ -31,7 +31,7 @@ repos:
   - repo: https://github.com/econchick/interrogate
     rev: 1.7.0
     hooks:
-      # Ruff does not require a docstring on a private class or function, or inside a function.
+      # Ruff does not require a docstring on anything private or nested in a function.
       - id: interrogate
         # Print only what lacks one, not everything checked.
         entry: >-
