@@ -102,7 +102,7 @@ jobs:
         with:
           enable-cache: true
           python-version: ${{ matrix.python-version }}
-      - run: uv run --python ${{ matrix.python-version }} python -m pytest -q
+      - run: uv run --locked --python ${{ matrix.python-version }} python -m pytest -q
 
   coverage:
     # One upload on Ubuntu is enough: the suite is interpreter-agnostic Python, and
@@ -141,7 +141,7 @@ jobs:
         with:
           enable-cache: true
           python-version: '3.13'
-      - run: uv run python -m pytest --cov --cov-report=xml -q
+      - run: uv run --locked python -m pytest --cov --cov-report=xml -q
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: ${{ env.COVERAGE_REPORT }}
