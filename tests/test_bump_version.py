@@ -9,7 +9,7 @@ that a wrong pin fails here and not at a release.
 
 import re
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
@@ -111,7 +111,7 @@ def locker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Locker:
     return stand_in
 
 
-def write(root: Path, files: dict[str, str]) -> None:
+def write(root: Path, files: Mapping[str, str]) -> None:
     """Write each of ``files`` under ``root``."""
     for name, text in files.items():
         (root / name).write_text(text, encoding='utf-8')
@@ -167,7 +167,7 @@ def test_a_bump_reports_how_many_pins_it_moved(
     ids=['none', 'two', 'two parts', 'dashes', 'a tag', 'a suffix', 'empty'],
 )
 def test_only_a_bare_version_is_accepted(
-    locker: Locker, monkeypatch: pytest.MonkeyPatch, arguments: list[str]
+    locker: Locker, monkeypatch: pytest.MonkeyPatch, arguments: Sequence[str]
 ) -> None:
     """Anything but one ``X.Y.Z`` gets the usage line and changes nothing."""
     assert refusal(monkeypatch, arguments).startswith('usage: ')

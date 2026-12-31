@@ -18,6 +18,7 @@ import io
 import json
 import urllib.error
 import urllib.request
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -58,7 +59,7 @@ class Call:
 class Transport:
     """A scripted stand-in for ``urlopen`` that records what was sent."""
 
-    def __init__(self, routes: dict[tuple[str, str], object]) -> None:
+    def __init__(self, routes: Mapping[tuple[str, str], object]) -> None:
         """Serve ``routes``, keyed on method and full URL."""
         self.routes = routes
         self.calls: list[Call] = []
@@ -116,7 +117,7 @@ def http_error(code: int, detail: str = 'refused') -> urllib.error.HTTPError:
 
 def routes(
     *,
-    blobs: dict[str, str],
+    blobs: Mapping[str, str],
     tagged: bool = False,
     signed: bool = True,
 ) -> dict[tuple[str, str], object]:
@@ -144,7 +145,7 @@ def routes(
     }
 
 
-def write_tree(root: Path, files: dict[str, bytes]) -> Path:
+def write_tree(root: Path, files: Mapping[str, bytes]) -> Path:
     """Write ``files`` under ``root``, creating parents, and return ``root``."""
     for name, content in files.items():
         path = root / name

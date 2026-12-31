@@ -32,6 +32,10 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -110,7 +114,7 @@ def plan(old: str, new: str) -> list[tuple[Path, str, str, int]]:
     return resolved
 
 
-def apply(resolved: list[tuple[Path, str, str, int]]) -> list[str]:
+def apply(resolved: Iterable[tuple[Path, str, str, int]]) -> list[str]:
     """Write what plan resolved."""
     written = []
     for path, name, text, count in resolved:

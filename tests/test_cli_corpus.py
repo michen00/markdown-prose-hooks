@@ -18,6 +18,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -193,11 +194,11 @@ class CliCase:
         # Git stores one executable bit and nothing else, so a case needing a
         # particular mode states it here and the harness applies it to the copy.
         # Comma-separated `path octal` pairs; absent means leave modes alone.
-        self.chmod = [
+        self.chmod = tuple(
             (parts[0], int(parts[1], 8))
             for entry in meta.get('chmod', '').split(',')
             if len(parts := entry.split()) == 2
-        ]
+        )
         # Absent means empty, which is the common case and not worth a file.
         stdout = directory / 'stdout.txt'
         self.stdout = stdout.read_bytes() if stdout.exists() else b''
@@ -319,7 +320,7 @@ _UNCHANGED = 'unchanged'
 
 def _expects_unchanged(
     slug: str,
-    meta: dict[str, str],
+    meta: Mapping[str, str],
     *,
     expected_tree_exists: bool,
     regenerating: bool = False,
@@ -431,12 +432,12 @@ def test_an_unknown_cli_relation_is_rejected() -> None:
         )
 
 
-CLI_CASES = load_cli_corpus()
+CLI_CASES = tuple(load_cli_corpus())
 
 
 def test_the_cli_corpus_is_not_empty() -> None:
     """A wrong corpus path would otherwise make every case silently vanish."""
-    # Parametrizing over an empty list collects zero tests and reports success,
+    # Parametrizing over an empty tuple collects zero tests and reports success,
     # so the suite has to assert that the corpus was found at all.
     assert CLI_CASES, f'no CLI cases found under {_CLI_CORPUS}'
 

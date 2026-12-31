@@ -16,7 +16,7 @@ __all__ = (
 import argparse
 import json
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from re import Match, Pattern
@@ -692,7 +692,7 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
     )
 
 
-def _front_matter_closers(lines: list[str]) -> frozenset[str]:
+def _front_matter_closers(lines: Sequence[str]) -> frozenset[str]:
     """Return the lines that close the front matter ``lines`` opens, if any."""
     # A bare `---` at the start of a file is ambiguous: it can be either YAML
     # front-matter open or a Markdown thematic break. Only treat it as front
@@ -946,7 +946,7 @@ def _is_link_only_line(body: str) -> bool:
     return _MATCH_LINK_ONLY_LINE(rest) is not None
 
 
-def _link_block_indexes(lines: list[str]) -> frozenset[int]:
+def _link_block_indexes(lines: Iterable[str]) -> frozenset[int]:
     """Return the indexes of every line sitting inside a run of link-only lines."""
     # A run is what makes a badge block structural, and the main loop sees one
     # line at a time, so the runs are measured up front. The trailing sentinel
@@ -961,7 +961,7 @@ def _link_block_indexes(lines: list[str]) -> frozenset[int]:
         if end - run_start >= _LINK_BLOCK_FLOOR:
             update_indexes(range(run_start, end))
 
-    for index, line in enumerate([*lines, '']):
+    for index, line in enumerate((*lines, '')):
         body = _split_eol(line)[0]
         if not _is_link_only_line(body):
             close_run(index)
@@ -1253,7 +1253,7 @@ def _build_ignore_rules(
             )
     patterns = (
         pattern
-        for line in [*lines, *args.exclude]
+        for line in (*lines, *args.exclude)
         if (pattern := _parse_ignore_pattern(line)) is not None
     )
     return _IgnoreRules(patterns=tuple(patterns)), errors
@@ -1623,7 +1623,7 @@ def _run_stdin(args: argparse.Namespace) -> Literal[0, 1]:
     return 1 if args.fail_on_change and changed else 0
 
 
-def main(argv: list[str] | None = None) -> Literal[0, 1]:
+def main(argv: Sequence[str] | None = None) -> Literal[0, 1]:
     """Run the Markdown prose unwrap command."""
     _pin_stream_newlines()
     args = _build_parser().parse_args(argv)

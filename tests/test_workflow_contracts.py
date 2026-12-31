@@ -14,7 +14,7 @@ file's own header argues for.
 """
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -335,7 +335,7 @@ _SMOKE = 'smoke.yml'
 _JOB_OUTPUT = re.compile(r'\bneeds\.')
 
 
-def _may_write(document: dict[str, Any], job: dict[str, Any]) -> bool:
+def _may_write(document: Mapping[str, Any], job: Mapping[str, Any]) -> bool:
     """Return whether ``job`` can hold a write scope when it runs."""
     # A job declaring nothing takes the workflow's set, and a workflow
     # declaring nothing takes whatever the caller granted. This file cannot
