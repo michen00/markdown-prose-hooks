@@ -83,6 +83,12 @@ def plan(old: str, new: str) -> list[tuple[Path, str, str, int]]:
     A half-bumped tree is worse than an unbumped one: it looks done. So every
     site is read and resolved first, and a single miss aborts before anything
     reaches the disk, naming all of the misses rather than the first.
+
+    Returns:
+        The path, name, new text, and replacement count of each site.
+
+    Raises:
+        SystemExit: A site is missing, or does not name ``old``.
     """
     resolved, missing = [], []
     for name, template in SITES:
@@ -167,6 +173,9 @@ def resume(new: str) -> None:
     proof that there is nothing left to do. Refusing on that reading is how a
     half-finished bump becomes a released one, so the refusal is narrowed to
     the tree that has earned it: one that already agrees with itself.
+
+    Raises:
+        SystemExit: A site does not name ``new``, or no lockfile is stale.
     """
     unwritten = [
         name

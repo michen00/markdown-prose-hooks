@@ -63,6 +63,9 @@ def _parse_meta(path: Path, contents: str) -> dict[str, str]:
 
     Takes the text rather than reading it, so the rule is testable without a
     case directory, matching `tests/corpus.rs` next door.
+
+    Raises:
+        AssertionError: A non-empty line has no colon.
     """
     # Deliberately not YAML: this package has no dependencies, Python ships no
     # YAML parser, and every other implementation would need one too. `key:
@@ -99,6 +102,10 @@ def _expected_source(
     Split from the filesystem so the rule is testable without building a case
     directory: this package takes no dependency beyond the standard library,
     and `tests/corpus.rs` holds the same rule under the same constraint.
+
+    Raises:
+        AssertionError: The case states no expected output, states it twice, names an
+            unknown relation, or records a count for unchanged output.
     """
     declared = meta.get('expected')
     if declared is None:

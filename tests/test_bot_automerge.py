@@ -188,8 +188,11 @@ def _run(  # noqa: PLR0913 -- one keyword per answer the fake gives
     number of rows otherwise, and the head as ``head`` when one is given, and as the
     branch's tip otherwise. The event brings ``event_head``, by default the head the
     fake reports. The fake lists ``pushes`` as the branch's push history, newest first,
-    by default Dependabot creating the branch at that head. Returns the finished step,
-    the outputs it wrote to ``GITHUB_OUTPUT``, and the logins it looked up.
+    by default Dependabot creating the branch at that head.
+
+    Returns:
+        The finished step, the outputs it wrote to ``GITHUB_OUTPUT``, and the logins it
+        looked up.
     """
     workflow = yaml.safe_load(_WORKFLOW.read_text(encoding='utf-8'))
     (step,) = [
@@ -264,7 +267,8 @@ def _run(  # noqa: PLR0913 -- one keyword per answer the fake gives
 def _trusted(tmp_path: Path, repo: Path) -> tuple[str, str, list[str]]:
     """Run the provenance step, which must succeed, on ``repo``'s branch.
 
-    Returns what it set ``trusted`` to, its log, and the logins it looked up.
+    Returns:
+        The step's ``trusted`` output, its log, and the logins it looked up.
     """
     done, outputs, looked_up = _run(tmp_path, repo)
     assert done.returncode == 0, done.stderr

@@ -67,6 +67,12 @@ class Transport:
 
         The response is a ``BytesIO`` because that is already what the caller
         needs: a context manager that reads back bytes.
+
+        Returns:
+            The route's response, encoded as JSON.
+
+        Raises:
+            AssertionError: No route matches the request.
         """
         data = request.data
         body = json.loads(data) if isinstance(data, bytes) else None
