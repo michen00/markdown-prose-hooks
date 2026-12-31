@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
+
 from scripts import bump_version
 
 OLD = '1.2.9'
@@ -162,7 +163,7 @@ def test_a_bump_reports_how_many_pins_it_moved(
 
 @pytest.mark.parametrize(
     'arguments',
-    [[], [NEW, 'extra'], ['1.2'], ['1-2-10'], [f'v{NEW}'], [f'{NEW}-rc1'], ['']],
+    ([], [NEW, 'extra'], ['1.2'], ['1-2-10'], [f'v{NEW}'], [f'{NEW}-rc1'], ['']),
     ids=['none', 'two', 'two parts', 'dashes', 'a tag', 'a suffix', 'empty'],
 )
 def test_only_a_bare_version_is_accepted(
@@ -198,7 +199,7 @@ def test_a_manifest_without_a_version_is_refused(
 # -- a bump that stops halfway --
 
 
-@pytest.mark.parametrize('command', [UV_LOCK, CARGO_UPDATE], ids=['uv', 'cargo'])
+@pytest.mark.parametrize('command', (UV_LOCK, CARGO_UPDATE), ids=['uv', 'cargo'])
 def test_a_failed_lock_stops_the_bump_with_the_reason(
     locker: Locker, monkeypatch: pytest.MonkeyPatch, command: tuple[str, ...]
 ) -> None:
@@ -211,7 +212,7 @@ def test_a_failed_lock_stops_the_bump_with_the_reason(
 
 @pytest.mark.parametrize(
     ('command', 'behind'),
-    [(UV_LOCK, 'uv.lock, Cargo.lock'), (CARGO_UPDATE, 'Cargo.lock')],
+    ((UV_LOCK, 'uv.lock, Cargo.lock'), (CARGO_UPDATE, 'Cargo.lock')),
     ids=['uv', 'cargo'],
 )
 def test_the_next_run_finishes_a_bump_whose_lock_failed(
@@ -233,7 +234,7 @@ def test_the_next_run_finishes_a_bump_whose_lock_failed(
 
 @pytest.mark.parametrize(
     ('command', 'lockfile'),
-    [(UV_LOCK, 'uv.lock'), (CARGO_UPDATE, 'Cargo.lock')],
+    ((UV_LOCK, 'uv.lock'), (CARGO_UPDATE, 'Cargo.lock')),
     ids=['uv', 'cargo'],
 )
 def test_a_lock_that_changed_nothing_is_not_a_finished_bump(
