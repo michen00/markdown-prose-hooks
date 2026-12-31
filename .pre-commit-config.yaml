@@ -38,7 +38,6 @@ repos:
           sh -c 'out=$(interrogate -vv --omit-covered-files "$@") ||
           { echo "$out" | grep -E "[.]py +[|] +[|]|MISSED"; exit 1; }' interrogate
         args: [--fail-under=100, --ignore-module, --ignore-overloaded-functions]
-        exclude: ^checks/
 
   - repo: https://github.com/pre-commit/pygrep-hooks
     rev: v1.10.0
