@@ -1,5 +1,5 @@
 name: A line that holds only a no-break space is text
-why: CommonMark calls a line blank when it holds nothing but spaces and tabs. This one is a lazy continuation of the paragraph in the item, so the item is still open and the fence belongs to it. The fence line at the margin then opens a block that runs to the end of the document.
+why: CommonMark calls a line blank when it holds nothing but spaces and tabs. This one is a lazy continuation of the paragraph in the item, so the item is still open and the fence belongs to it. The fence line at the margin does not close it, and a renderer reads everything below that line as code.
 paragraphs_unwrapped: 0
 line_breaks_removed: 0
 expected: unchanged

@@ -375,7 +375,7 @@ def test_an_ordered_list_marker_is_ascii_digits_only() -> None:
 
 
 # Not corpus cases, because Prettier rewrites the structure of each of these and
-# the parity page would count that as a decision about joining.
+# the parity page would count each as a disagreement.
 @pytest.mark.parametrize(
     'text',
     (

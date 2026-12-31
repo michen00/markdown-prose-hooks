@@ -4,8 +4,9 @@
 //! list items it opens in, and it closes on a fence line inside them. A line
 //! outside its quote ends it unclosed. A line outside its list item leaves it in
 //! doubt: a renderer ends the fence there, and an author who writes the code at
-//! the margin does not. Every line below stays as written, until the quote around
-//! the item ends. The tracker reads every line that the front matter, HTML and
+//! the margin does not. Every line below stays as written, until a quote around
+//! that item ends. When a line is outside several containers, the outermost of
+//! them decides. The tracker reads every line that the front matter, HTML and
 //! fence branches of the main loop leave to it.
 
 use std::borrow::Cow;
@@ -29,7 +30,7 @@ pub struct FenceTracker {
     /// Outermost first: `QUOTE`, or the columns that indent a list item's content.
     containers: Vec<usize>,
     fence: Option<(char, usize)>,
-    in_doubt: bool,
+    pub in_doubt: bool,
     /// A paragraph may continue on a line outside its containers.
     in_paragraph: bool,
     /// A list item that holds nothing yet ends at a blank line.
@@ -58,6 +59,8 @@ impl FenceTracker {
         } else if !self.in_doubt && is_closing_fence(inner, fence_char, fence_len) {
             self.fence = None;
         }
+        // A renderer reads a line in doubt as text, so a paragraph may be open.
+        self.in_paragraph = self.in_doubt && !inner.trim_matches(' ').is_empty();
         true
     }
 

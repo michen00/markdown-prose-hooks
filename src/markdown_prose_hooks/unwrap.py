@@ -224,7 +224,8 @@ class _FenceTracker:
     fence line inside them. A line outside its quote ends it unclosed. A line
     outside its list item leaves it in doubt: a renderer ends the fence there,
     and an author who writes the code at the margin does not. Every line below
-    stays as written, until the quote around the item ends.
+    stays as written, until a quote around that item ends. When a line is outside
+    several containers, the outermost of them decides.
     """
 
     # Outermost first: `_QUOTE`, or the columns that indent a list item's content.
@@ -252,6 +253,8 @@ class _FenceTracker:
             self.in_doubt = True
         elif not self.in_doubt and _is_closing_fence(inner, *self.fence):
             self.fence = None
+        # A renderer reads a line in doubt as text, so a paragraph may be open.
+        self.in_paragraph = self.in_doubt and bool(inner.strip(' '))
         return True
 
     def opens(self, body: str) -> bool:
@@ -526,6 +529,8 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
         if fences_hold(body):
             flush()
             append_to_output(line)
+            if fences.in_doubt and _is_ignore_block_end(body):
+                ignore_block_line = 0
             continue
         if bq_html_literal_terminator or in_bq_html_block:
             # Container-scoped HTML state armed by an opener inside a blockquote
@@ -942,8 +947,8 @@ def _is_container_structural_break(content: str) -> bool:
     # and fenced code openers (``` / ~~~) — anything that carries its own
     # block-level grammar or layout intent inside a blockquote or list item.
     # The tracker takes every line that opens a fence. The fence test here is for
-    # a line that only looks like one, because it is indented too far or its list
-    # marker cannot interrupt the paragraph above.
+    # a line that only looks like one: a tab or a no-break space indents it, or
+    # its list marker cannot interrupt the paragraph above.
     return (
         True
         if (

@@ -37,8 +37,8 @@ const STRUCTURAL_PREFIXES: [&str; 10] = ["#", "<", ">", ":", "!!!", "???", "{%",
 ///
 /// Asked of what is left after a blockquote marker or a list marker comes off.
 /// The tracker takes every line that opens a fence. The fence test here is for a
-/// line that only looks like one, because it is indented too far or its list
-/// marker cannot interrupt the paragraph above.
+/// line that only looks like one: a tab or a no-break space indents it, or its
+/// list marker cannot interrupt the paragraph above.
 #[must_use]
 pub fn is_container_structural_break(content: &str) -> bool {
     let stripped = py_trim(content);
@@ -234,6 +234,9 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
         if state.fences.holds(body) {
             state.flush();
             state.output.push_str(line);
+            if state.fences.in_doubt && is_ignore_block_end(body) {
+                state.ignore_block_line = 0;
+            }
             continue;
         }
 
@@ -373,7 +376,7 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
                 state.flush();
                 state.output.push_str(line);
                 // Arm container-scoped state when the break opens an HTML block.
-                // Without this the `> ...` lines below it fold back into a new
+                // Without this, the `> ...` lines below it fold back into a new
                 // blockquote paragraph and are joined.
                 state.arm_blockquote_state(body, index);
                 continue;

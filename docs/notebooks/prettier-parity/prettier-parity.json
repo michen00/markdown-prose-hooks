@@ -1,16 +1,16 @@
 {
   "prettier_version": "3.10.3",
-  "corpus_cases": 152,
-  "cases_declared_unchanged": 62,
+  "corpus_cases": 154,
+  "cases_declared_unchanged": 63,
   "axis_1_prose_joining": {
-    "cases": 89,
+    "cases": 90,
     "agree": 65
   },
   "axis_2_ignore_directives": {
-    "cases": 63,
+    "cases": 64,
     "marker_inert": {
-      "cases": 37,
-      "agree": 20
+      "cases": 38,
+      "agree": 21
     },
     "marker_active_as_written": {
       "cases": 26,
@@ -27,15 +27,15 @@
     "prettier_preserves_crlf": 0
   },
   "overall": {
-    "agree": 87,
-    "disagree": 65,
-    "same_document_broken_differently": 64,
-    "prettier_joined_more": 64,
+    "agree": 88,
+    "disagree": 66,
+    "same_document_broken_differently": 65,
+    "prettier_joined_more": 65,
     "prettier_joined_less": 0,
     "structurally_different": 1,
     "raw_byte_identical": 47,
-    "declined_by_tool": 62,
-    "declined_but_prettier_rewrites": 39
+    "declined_by_tool": 63,
+    "declined_but_prettier_rewrites": 40
   },
   "disagreement_examples": [
     "a-quoted-multiline-directive-exempts-the-quoted-paragraph",

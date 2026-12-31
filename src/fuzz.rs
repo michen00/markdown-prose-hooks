@@ -81,8 +81,8 @@ pub const FRAGMENTS: &[&str] = &[
     "    ```",
     "``` ```",
     // Fences that belong to a list item, alone and nested with a quote both
-    // ways, and one that a tab indents. A line outside those containers ends
-    // each of them, so the indented fence lines below close some and not others.
+    // ways, and one that a tab indents. The indented fence lines below close
+    // some of them and not others.
     "- ```",
     "- > ```",
     "> - ```",
