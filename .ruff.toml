@@ -5,8 +5,8 @@ indent-width = 4
 # The oldest supported Python, so pyupgrade emits nothing a consumer can't run.
 target-version = 'py310'
 src = ['src', 'tests']
-# Markdown here is prose or byte-exact corpus fixtures; checks/ is vendored as-is.
-extend-exclude = ['*.md', 'checks']
+# Markdown here is prose or byte-exact corpus fixtures.
+extend-exclude = ['*.md']
 
 [lint]
 select = ['ALL']
