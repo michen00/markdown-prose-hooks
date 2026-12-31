@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Move every version pin in this tree at once.
 
 A release is a tag, and the tag is only correct if the tree it names already

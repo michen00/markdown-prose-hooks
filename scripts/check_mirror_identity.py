@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that each mirror is still the repository its version tags were recorded on.
 
 What a consumer pins is a tag on a mirror, and `pre-commit` resolves it by

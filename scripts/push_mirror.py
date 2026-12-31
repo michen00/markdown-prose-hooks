@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Land one generated mirror on its repository as a signed commit.
 
 The mirrors used to be pushed with git, from a clone, under an installation

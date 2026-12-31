@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build the two mirror repositories from this tree.
 
 `markdown-prose-hooks-py` and `markdown-prose-hooks-rs` each serve two of the
