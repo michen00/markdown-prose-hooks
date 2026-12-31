@@ -28,17 +28,16 @@ repos:
       - id: ruff-format
         types_or: [python, pyi, jupyter]
 
-  # Ruff does not report a missing docstring on a private function or class.
   - repo: https://github.com/econchick/interrogate
     rev: 1.7.0
     hooks:
+      # Ruff does not report a missing docstring on a private or nested function.
       - id: interrogate
-        args:
-          - --fail-under=100
-          - --ignore-module
-          - --ignore-nested-functions
-          - --ignore-overloaded-functions
-          - -vv
+        # Print only the functions that lack one, not every function checked.
+        entry: >-
+          sh -c 'out=$(interrogate -vv --omit-covered-files "$@") ||
+          { echo "$out" | grep -E "[.]py +[|] +[|]|MISSED"; exit 1; }' interrogate
+        args: [--fail-under=100, --ignore-module, --ignore-overloaded-functions]
         exclude: ^checks/
 
   - repo: https://github.com/pre-commit/pygrep-hooks
