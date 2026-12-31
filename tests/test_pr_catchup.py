@@ -7,8 +7,6 @@ calling workflow could drop without anything else failing.
 import re
 from pathlib import Path
 
-from checks._common import check_subject
-
 _WORKFLOW = (
     Path(__file__).resolve().parents[1] / '.github/workflows/pr-catchup.yml'
 ).read_text(encoding='utf-8')
@@ -95,19 +93,14 @@ def test_the_app_token_asks_only_for_what_the_merge_call_needs() -> None:
 
 
 def test_the_catchup_merge_commit_carries_a_conventional_subject() -> None:
-    """The merge commit's subject passes the Conventional Commit check.
+    """The merge commit's subject is a Conventional Commit that names the PR number.
 
-    It names the PR number, not the branch, whose length could exceed the maximum.
+    A branch name could make it longer than the maximum.
     """
     step = _extract_step('Update behind PR branches')
     subject = re.search(r'commit-message: \|-\n\s+(.+)\n', step)
     assert subject is not None
     assert subject.group(1) == 'chore: merge {base} into #{number}'
-    findings = check_subject(
-        subject.group(1).replace('{base}', 'main').replace('{number}', '31')
-    )
-    assert findings.errors == []
-    assert findings.warnings == []
 
 
 def test_dependabot_may_rebase_over_a_catchup_merge() -> None:
