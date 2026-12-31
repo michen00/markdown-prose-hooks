@@ -163,8 +163,28 @@ def test_a_bump_reports_how_many_pins_it_moved(
 
 @pytest.mark.parametrize(
     'arguments',
-    ([], [NEW, 'extra'], ['1.2'], ['1-2-10'], [f'v{NEW}'], [f'{NEW}-rc1'], ['']),
-    ids=['none', 'two', 'two parts', 'dashes', 'a tag', 'a suffix', 'empty'],
+    (
+        [],
+        [NEW, 'extra'],
+        ['1.2'],
+        ['1-2-10'],
+        [f'v{NEW}'],
+        [f'{NEW}-rc1'],
+        [''],
+        [f'{NEW}\n'],
+        ['1.2.\u0661'],
+    ),
+    ids=[
+        'none',
+        'two',
+        'two parts',
+        'dashes',
+        'a tag',
+        'a suffix',
+        'empty',
+        'a trailing newline',
+        'a digit outside ASCII',
+    ],
 )
 def test_only_a_bare_version_is_accepted(
     locker: Locker, monkeypatch: pytest.MonkeyPatch, arguments: Sequence[str]

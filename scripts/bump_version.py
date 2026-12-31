@@ -62,7 +62,7 @@ LOCKFILES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('Cargo.lock', ('cargo', 'update', '--offline', '--workspace')),
 )
 
-VERSION = re.compile(r'^\d+\.\d+\.\d+$')
+VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+')
 
 # This package's own entry, which both lockfiles happen to spell the same way.
 # Found by name rather than by searching for the number, because a bare version
@@ -206,7 +206,7 @@ def resume(new: str) -> None:
 
 def main() -> None:
     """Rewrite every pinned version to the one named on the command line."""
-    if len(sys.argv) != 2 or not VERSION.match(sys.argv[1]):
+    if len(sys.argv) != 2 or not VERSION.fullmatch(sys.argv[1]):
         msg = 'usage: bump_version.py X.Y.Z'
         raise SystemExit(msg)
     new = sys.argv[1]
