@@ -33,7 +33,7 @@ repos:
     hooks:
       # Ruff does not require a docstring on anything private or nested in a function.
       - id: interrogate
-        # Print only what lacks one, not everything checked.
+        # Show only the missing docstrings.
         entry: >-
           sh -c 'out=$(interrogate -vv --omit-covered-files "$@") ||
           { echo "$out" | grep -E "[.]py +[|] +[|]|MISSED"; exit 1; }' interrogate
