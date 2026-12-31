@@ -1,0 +1,5 @@
+name: A list item in a quote in a list item keeps its later paragraph
+why: The outer item indents the quote marker, and the inner item indents the text after it. Only the second says that the paragraph belongs to the inner item.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

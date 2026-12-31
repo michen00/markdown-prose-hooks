@@ -212,7 +212,9 @@ class _Paragraph:
     content_col: int = 0
     # Set from the directive armed when this paragraph opened, rather than read
     # at flush time: the directive is spent by the line that opens the
-    # paragraph, so by the time the paragraph ends the flag is already gone.
+    # paragraph, so by the time the paragraph ends the flag is already gone. A
+    # quoted paragraph is also exempt when its first line is indented past the
+    # marker.
     exempt: bool = False
     # Each entry is (raw_line, post_prefix_content). The raw is needed when
     # flush() detects a label-row layout and emits each line verbatim
@@ -349,8 +351,8 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
             return
         # An exempt paragraph goes back exactly as it arrived, and neither
         # counter moves: a file whose only paragraph is exempt has to report as
-        # unchanged, or `--fail-on-change` would fail on a document the author
-        # already told the tool to leave alone.
+        # unchanged, or `--fail-on-change` would fail on a document the tool
+        # leaves alone.
         if paragraph.exempt:
             append_to_output(paragraph.first_line)
             for raw, _ in paragraph.extras:
@@ -724,7 +726,9 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
                     first_prefix=prefix,
                     first_content=rest,
                     last_eol=eol,
-                    exempt=armed,
+                    # One line cannot show whether its indentation past the marker
+                    # is a list item's, code's, or the author's own.
+                    exempt=armed or rest != rest.lstrip(),
                 )
             continue
 

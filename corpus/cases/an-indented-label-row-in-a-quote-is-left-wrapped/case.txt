@@ -1,0 +1,5 @@
+name: Indentation past the quote marker is asked about before a label row is
+why: A label row joins its wrapped value, but inside a quoted list item the same shape can be a key in a code block, so the indentation decides first.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

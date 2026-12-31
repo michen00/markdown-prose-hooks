@@ -1,0 +1,5 @@
+name: A quoted list item's later paragraph keeps its lines and its indentation
+why: The indentation past the marker is what holds the paragraph in its item. Joined at the marker, it renders under the list instead, and the second item becomes text in it. The same paragraph in a list outside a quote is left wrapped too.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

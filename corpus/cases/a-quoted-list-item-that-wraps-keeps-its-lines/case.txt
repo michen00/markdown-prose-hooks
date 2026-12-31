@@ -1,0 +1,5 @@
+name: A quoted list item whose wrapped lines are indented is left as written
+why: A list marker inside a quote passes through as structure, so the line under it opens a paragraph. Joining from there folds the tail of the item and leaves the item itself in two pieces.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

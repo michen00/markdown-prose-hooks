@@ -425,7 +425,7 @@ The conservative boundary is the feature. Every one of these is left exactly as 
 - YAML and TOML front matter
 - GFM tables, including their rows without a pipe, and any line carrying a pipe outside an inline code span
 - List structure: markers, nesting, indentation, and single-letter enumerators (`a.`, `b)`) as whole lines
-- Blockquote shape, including quoted fences and quoted HTML
+- Blockquote shape, including quoted fences, quoted HTML, and quoted text that starts out indented past the marker, such as the wrapped lines of a list item in a quote
 - Hard breaks (two trailing spaces, or a backslash)
 - Link reference definitions and runs of link-only lines (badge blocks)
 - Label rows — `**Date:** ...` / `**Status:** ...` — which GFM renders as separate lines
@@ -434,7 +434,7 @@ The conservative boundary is the feature. Every one of these is left exactly as 
 - The file's original line endings: `\r\n` and `\r` survive a rewrite
 - Any paragraph an `<!-- unwrap-ignore -->` comment claims, covered in [One paragraph, by comment](#one-paragraph-by-comment), and any run of paragraphs inside a [marker pair](#a-run-of-paragraphs-by-comment-pair)
 
-Four of those are about shape rather than about every line. Prose wrapped inside a `-` or `1.` item joins at the indentation its marker implies, and prose inside a blockquote joins behind its marker: what the tool preserves there is the container, not the line breaks within it. A label row and an inline speaker turn keep their own line while a value wrapped underneath joins onto it, so what survives there is the row rather than the breaks inside it — a whole file that reads as a transcript is a different matter and is skipped untouched. A single-letter enumerator is structural, so those lines do stay as written.
+Four of those are about shape rather than about every line. Outside a quote, prose wrapped inside a `-` or `1.` item joins at the indentation its marker implies. In a quote, prose that opens right after the quote marker joins behind it. What the tool preserves in both is the container, not the line breaks within it. A label row and an inline speaker turn keep their own line while a value wrapped underneath joins onto it, so what survives there is the row rather than the breaks inside it — a whole file that reads as a transcript is a different matter and is skipped untouched. A single-letter enumerator is structural, so those lines do stay as written.
 
 The two hard-break syntaxes are not interchangeable outside this tool. Every renderer treats two trailing spaces as a break, but ordinary tooling deletes them and treats the deletion as a cleanup rather than an error, so a break can lose its marker and be joined by the next run. A backslash survives that tooling and can be read in the source, but it is a CommonMark addition rather than original Markdown syntax, and Python-Markdown [does not implement CommonMark](https://python-markdown.github.io/#goals), so it renders the backslash literally and no break at all. [Alongside `trailing-whitespace`](#alongside-trailing-whitespace) covers the hook here that removes them, and the flag that stops it.
 

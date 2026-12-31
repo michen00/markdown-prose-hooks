@@ -1,0 +1,5 @@
+name: Two spaces and then a tab past the quote marker are indented code
+why: The tab carries the text to the column where code starts, although the line opens with neither four spaces nor a tab.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged
