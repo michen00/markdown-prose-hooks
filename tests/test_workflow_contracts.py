@@ -384,9 +384,8 @@ def test_contract_checkout(contract: Contract) -> None:
     jobs = _load(_WORKFLOWS / contract.filename)['jobs']
     for expected in contract.jobs:
         job = jobs[expected.name]
-        # A job calling a reusable workflow has no steps of its own, so the
-        # generator below would come out empty and the promise would read as kept
-        # while whatever it delegated to checked out whatever it liked.
+        # A job calling a reusable workflow has no `steps` key, so the lookup
+        # below would raise a bare KeyError.
         assert 'uses' not in job, (
             f'{contract.filename} hands {expected.name} to another workflow, '
             'whose steps this contract cannot see'
