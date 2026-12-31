@@ -91,8 +91,8 @@ def _isolated_env() -> dict[str, str]:
 
 def _git(repo: Path, *args: str, author: str = 'dependabot[bot]') -> str:
     """Run git in ``repo`` as ``author``, with GitHub as the committer."""
-    done = subprocess.run(  # noqa: S603
-        ['git', *args],  # noqa: S607
+    done = subprocess.run(
+        ['git', *args],
         cwd=repo,
         env={
             **_isolated_env(),
@@ -228,8 +228,8 @@ def _run(  # noqa: PLR0913 -- one keyword per answer the fake gives
     lookups.write_text('', encoding='utf-8')
     # The script is this tree's own workflow text, run the way a step with no
     # `shell:` key is, with bash coming off PATH as it does on the runner.
-    done = subprocess.run(  # noqa: S603
-        ['bash', '-e', str(script)],  # noqa: S607
+    done = subprocess.run(
+        ['bash', '-e', str(script)],
         cwd=runner,
         capture_output=True,
         text=True,
@@ -277,7 +277,7 @@ def _trusted(tmp_path: Path, repo: Path) -> tuple[str, str, list[str]]:
 
 @pytest.mark.parametrize(
     'merger',
-    ['github-actions[bot]', _NON_ADMIN, _ADMIN],
+    ('github-actions[bot]', _NON_ADMIN, _ADMIN),
     ids=['catch-up', 'update-branch-by-a-non-admin', 'update-branch-by-an-admin'],
 )
 def test_a_clean_merge_passes(tmp_path: Path, merger: str) -> None:
@@ -318,7 +318,7 @@ def test_an_admin_is_looked_up_once_for_several_merges(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ('merger', 'lookups'),
-    [(_NON_ADMIN, [_NON_ADMIN]), (_FLAKY, [_FLAKY]), ('no-account', [])],
+    ((_NON_ADMIN, [_NON_ADMIN]), (_FLAKY, [_FLAKY]), ('no-account', [])),
     ids=['non-admin', 'failed-lookup', 'no-account'],
 )
 def test_an_edited_merge_by_anyone_but_an_admin_holds(
@@ -359,7 +359,7 @@ def test_an_octopus_merge_by_a_non_admin_holds(tmp_path: Path) -> None:
     assert _HELD in log
 
 
-@pytest.mark.parametrize('count', ['null', '3abc', ''])
+@pytest.mark.parametrize('count', ('null', '3abc', ''))
 def test_a_commit_count_that_is_not_an_integer_holds(
     tmp_path: Path, count: str
 ) -> None:
@@ -402,7 +402,7 @@ def test_a_head_this_event_did_not_bring_holds(tmp_path: Path) -> None:
     assert 'the head is no longer the one this event brought; holding.' in done.stdout
 
 
-@pytest.mark.parametrize('pusher', [_NON_ADMIN, _APP])
+@pytest.mark.parametrize('pusher', (_NON_ADMIN, _APP))
 def test_a_plain_commit_pushed_by_anyone_but_the_author_or_an_admin_holds(
     tmp_path: Path, pusher: str
 ) -> None:
@@ -422,7 +422,7 @@ def test_a_plain_commit_pushed_by_anyone_but_the_author_or_an_admin_holds(
     assert 'which is not a clean merge of two parents; holding.' in done.stdout
 
 
-@pytest.mark.parametrize('bot', ['dependabot[bot]', 'pre-commit-ci[bot]'])
+@pytest.mark.parametrize('bot', ('dependabot[bot]', 'pre-commit-ci[bot]'))
 def test_a_plain_commit_the_author_pushed_passes(tmp_path: Path, bot: str) -> None:
     """The pull request's author may push plain commits, whichever bot opened it."""
     repo = _dependabot_branch(tmp_path, bot=bot)
@@ -488,7 +488,7 @@ def test_a_held_push_stays_held_after_a_clean_push(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ('pusher', 'trusted'), [(_NON_ADMIN, 'false'), (_ADMIN, 'true')]
+    ('pusher', 'trusted'), ((_NON_ADMIN, 'false'), (_ADMIN, 'true'))
 )
 def test_a_merge_authored_as_an_admin_passes_only_when_an_admin_pushed_it(
     tmp_path: Path, pusher: str, trusted: str
@@ -606,7 +606,7 @@ def test_a_rewrite_pushed_by_anyone_but_the_author_or_an_admin_holds(
     )
 
 
-@pytest.mark.parametrize('pusher', ['dependabot[bot]', _ADMIN])
+@pytest.mark.parametrize('pusher', ('dependabot[bot]', _ADMIN))
 def test_a_rewrite_pushed_by_the_author_or_an_admin_passes(
     tmp_path: Path, pusher: str
 ) -> None:

@@ -30,11 +30,12 @@ _MATCH_FENCE: Final[Matcher] = re_compile(
 ).match
 # `[0-9]` and not `\d`, in every pattern here that counts. CommonMark defines an
 # ordered list marker as "a sequence of 1-9 arabic digits (0-9)", so no renderer
-# reads `١. x` as a list, and matching one only declined to unwrap prose that
-# renders as prose. `\d` was also not stable across the interpreters this hook
-# supports -- 650 code points on 3.10's Unicode 13.0 against 680 on 3.13's 15.1 --
-# so the tool did not agree with itself, and a second implementation would have
-# had to pin a Unicode version to agree with either.
+# reads another script's digit as a marker, and matching one only declined to
+# unwrap prose that renders as prose. `\d` was also not stable across the
+# interpreters this hook supports -- 650 code points on 3.10's Unicode 13.0
+# against 680 on 3.13's 15.1 -- so the tool did not agree with itself, and a
+# second implementation would have had to pin a Unicode version to agree with
+# either.
 _MATCH_LIST: Final[Matcher] = re_compile(r'^(?:[-+*]|[0-9]+[.)])\s+').match
 _MATCH_LIST_MARKER: Final[Matcher] = re_compile(
     r'^(?P<indent> {0,3})(?P<marker>[-+*]|[0-9]+[.)])(?P<sp> +)',
@@ -851,7 +852,7 @@ def _is_container_structural_break(content: str) -> bool:
     # and fenced code openers (``` / ~~~) — anything that carries its own
     # block-level grammar or layout intent inside a blockquote or list item.
     # Fence detection matters for list items where the marker pushes content
-    # past column 3, so the main loop's `_MATCH_FENCE` (0–3 indent only)
+    # past column 3, so the main loop's `_MATCH_FENCE` (0-3 indent only)
     # misses an indented code fence opener and would otherwise let the body
     # collapse into the list paragraph.
     return (

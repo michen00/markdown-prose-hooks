@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from scripts.push_mirror import blob_id, local_state, main, remote_state, tag_exists
 
 REPOSITORY = 'michen00/markdown-prose-hooks-py'
@@ -182,11 +183,11 @@ def run(
 
 @pytest.mark.parametrize(
     ('content', 'object_id'),
-    [
+    (
         (b'', 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'),
         (b'hello\n', 'ce013625030ba8dba906f756967f9e9ca394464a'),
         (b'x', 'c1b0730e0133447badcfd47fd144e254807b06e1'),
-    ],
+    ),
 )
 def test_blob_id_is_the_id_git_would_give(content: bytes, object_id: str) -> None:
     """The hash matches ``git hash-object``, which is what a tree listing holds."""
@@ -270,7 +271,7 @@ def test_a_failed_read_exits_rather_than_reporting_an_empty_mirror(
 
 @pytest.mark.parametrize(
     ('route', 'present'),
-    [({'object': {'sha': TAGGED_AT}}, True), (http_error(404), False)],
+    (({'object': {'sha': TAGGED_AT}}, True), (http_error(404), False)),
 )
 def test_tag_exists_answers_from_the_ref(
     route: object,
