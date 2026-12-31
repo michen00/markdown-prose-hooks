@@ -64,9 +64,7 @@ def _tracked_files() -> tuple[Path, ...]:
     # __pycache__, which are build output rather than part of this tree, and it
     # would read far more than it reported on.
     listing = subprocess.run(
-        # git comes off PATH, the same way every other caller here reaches
-        # it, and the argv is fixed.
-        ['git', 'ls-files', '-z'],  # noqa: S607
+        ['git', 'ls-files', '-z'],
         cwd=_REPO,
         capture_output=True,
         text=True,
@@ -109,7 +107,7 @@ def test_every_marker_says_what_it_is_blocked_on() -> None:
 # itself, which is the part that would be wrong when a marker does arrive.
 @pytest.mark.parametrize(
     ('text', 'expected'),
-    [
+    (
         pytest.param(
             '# DEVIATION, blocked on\n# the 1.0 release of the linter.\nkey = 1\n',
             ['DEVIATION, blocked on the 1.0 release of the linter.'],
@@ -136,7 +134,7 @@ def test_every_marker_says_what_it_is_blocked_on() -> None:
             [],
             id='assigned-to-a-constant-rather-than-carried',
         ),
-    ],
+    ),
 )
 def test_reading_a_marker(text: str, expected: list[str]) -> None:
     """Each block collected is a marker line and the comment lines under it."""

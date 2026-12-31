@@ -45,7 +45,7 @@ _EXPECTED = {
 
 def repository_id(repository: str) -> int | None:
     """Report the id the API gives for ``repository``, or None if there is none."""
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 -- fixed https API root
         f'{_API}/repos/{repository}',
         headers={
             'Accept': 'application/vnd.github+json',
@@ -58,7 +58,7 @@ def repository_id(repository: str) -> int | None:
     if token:
         request.add_header('Authorization', f'Bearer {token}')
     try:
-        with urllib.request.urlopen(request) as response:
+        with urllib.request.urlopen(request) as response:  # noqa: S310 -- fixed https API root
             return int(json.load(response)['id'])
     except urllib.error.HTTPError as error:
         if error.code == 404:

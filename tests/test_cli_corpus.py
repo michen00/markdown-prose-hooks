@@ -104,7 +104,7 @@ def _reject_an_in_tree_package() -> None:
         RuntimeError: The package cannot be imported, or comes from `src/`.
     """
     probe = 'import markdown_prose_hooks as m; print(m.__file__)'
-    completed = subprocess.run(  # noqa: S603
+    completed = subprocess.run(
         [sys.executable, '-c', probe],
         capture_output=True,
         check=False,
@@ -471,7 +471,7 @@ def test_cli_case(case: CliCase, runner: Runner, tmp_path: Path) -> None:
     shutil.copytree(case.directory / 'tree', scratch, symlinks=True)
     restore = _apply_modes(case, scratch)
 
-    completed = subprocess.run(  # noqa: S603
+    completed = subprocess.run(
         [*runner.argv, *case.argv],
         cwd=scratch,
         capture_output=True,

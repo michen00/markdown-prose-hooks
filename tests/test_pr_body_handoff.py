@@ -141,8 +141,8 @@ def _run(
     }
     # The script is this tree's own workflow text, run the way `shell: bash`
     # runs it, with bash coming off PATH as it does on the runner.
-    done = subprocess.run(  # noqa: S603
-        ['bash', '--noprofile', '--norc', '-eo', 'pipefail', str(script)],  # noqa: S607
+    done = subprocess.run(
+        ['bash', '--noprofile', '--norc', '-eo', 'pipefail', str(script)],
         capture_output=True,
         text=True,
         check=False,
