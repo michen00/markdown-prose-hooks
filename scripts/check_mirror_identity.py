@@ -70,8 +70,7 @@ def main() -> int:
     """Compare every mirror against the id recorded for it."""
     status = 0
     for repository, expected in _EXPECTED.items():
-        found = repository_id(repository)
-        if found == expected:
+        if (found := repository_id(repository)) == expected:
             print(f'::notice::{repository} is still repository {expected}')
             continue
         status = 1

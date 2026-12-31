@@ -1520,8 +1520,7 @@ def _pin_stream_newlines() -> None:
     are not ours to pin anyway.
     """
     for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, 'reconfigure', None)
-        if reconfigure is not None:
+        if (reconfigure := getattr(stream, 'reconfigure', None)) is not None:
             reconfigure(newline='\n')
 
 

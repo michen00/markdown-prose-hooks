@@ -74,8 +74,7 @@ LOCKED = re.compile(r'^name = "markdown-prose-hooks"\nversion = "(.+)"$', re.MUL
 def current_version() -> str:
     """Read the version the tree currently names, from the Python manifest."""
     text = (REPO / 'pyproject.toml').read_text(encoding='utf-8')
-    match = re.search(r'^version = "(.+)"$', text, re.MULTILINE)
-    if match is None:
+    if (match := re.search(r'^version = "(.+)"$', text, re.MULTILINE)) is None:
         msg = 'pyproject.toml carries no version line'
         raise SystemExit(msg)
     return match.group(1)
@@ -102,8 +101,7 @@ def plan(old: str, new: str) -> list[tuple[Path, str, str, int]]:
             continue
         text = path.read_text(encoding='utf-8')
         needle = template.format(v=old)
-        count = text.count(needle)
-        if count == 0:
+        if (count := text.count(needle)) == 0:
             missing.append(f'{name} carries no {needle!r}')
             continue
         resolved.append(
@@ -165,8 +163,7 @@ def verify_sites(old: str) -> None:
 
 def verify_lockfiles(new: str) -> None:
     """Prove both lockfiles were refreshed to the new version."""
-    stale = stale_lockfiles(new)
-    if stale:
+    if stale := stale_lockfiles(new):
         msg = f'not refreshed to {new}: {", ".join(stale)}'
         raise SystemExit(msg)
 
@@ -197,8 +194,7 @@ def resume(new: str) -> None:
             'rest by hand'
         )
         raise SystemExit(msg)
-    stale = stale_lockfiles(new)
-    if not stale:
+    if not (stale := stale_lockfiles(new)):
         msg = f'already at {new}'
         raise SystemExit(msg)
     print(f'pins already at {new}, {", ".join(stale)} left behind')

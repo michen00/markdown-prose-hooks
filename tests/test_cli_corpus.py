@@ -349,8 +349,7 @@ def _expects_unchanged(
         AssertionError: The case states no expected tree, states it twice, or names an
             unknown relation.
     """
-    declared = meta.get('expected')
-    if declared is None:
+    if (declared := meta.get('expected')) is None:
         if expected_tree_exists or regenerating:
             return False
         msg = f'{slug}: states no expected tree'

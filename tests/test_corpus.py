@@ -108,8 +108,7 @@ def _expected_source(
         AssertionError: The case states no expected output, states it twice, names an
             unknown relation, or records a count for unchanged output.
     """
-    declared = meta.get('expected')
-    if declared is None:
+    if (declared := meta.get('expected')) is None:
         if answer_key_exists:
             return _FROM_FILE
         msg = f'{slug}: states no expected output'

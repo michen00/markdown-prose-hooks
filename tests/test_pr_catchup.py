@@ -26,9 +26,9 @@ def _header_prose() -> str:
     """Return the header comment as one line, so a rewrapped phrase still matches."""
     header = _WORKFLOW[: _WORKFLOW.index('\non:\n')]
     comments = (
-        line.lstrip().lstrip('#').strip()
+        stripped.lstrip('#').strip()
         for line in header.splitlines()
-        if line.lstrip().startswith('#')
+        if (stripped := line.lstrip()).startswith('#')
     )
     return ' '.join(' '.join(comments).split())
 
@@ -81,9 +81,9 @@ def test_the_app_token_asks_only_for_what_the_merge_call_needs() -> None:
     """The App token makes only the merge call, so it asks for contents alone."""
     mint = _extract_step('Mint an App token, if one is configured')
     asked = [
-        line.strip()
+        stripped
         for line in mint.splitlines()
-        if line.strip().startswith('permission-')
+        if (stripped := line.strip()).startswith('permission-')
     ]
     assert asked == ['permission-contents: write']
     assert 'continue-on-error: true' in mint
