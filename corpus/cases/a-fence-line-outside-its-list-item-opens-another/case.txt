@@ -1,0 +1,5 @@
+name: A fence line indented less than the list item opens a fence of its own
+why: The closing fence of a block inside a list item has to be inside the item. One written at the margin ends the item, and the fence with it, and then opens a new block that runs to the end of the document. A renderer shows everything below as code, so nothing below is joined.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

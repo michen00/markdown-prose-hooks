@@ -25,6 +25,7 @@ from markdown_prose_hooks.unwrap import (
     _split_components,
     main,
     match_list_marker,
+    unwrap_markdown_prose,
 )
 
 
@@ -371,6 +372,34 @@ def test_an_ordered_list_marker_is_ascii_digits_only() -> None:
     assert match_list_marker('1. x') == ('1. ', 3, 'x')
     assert match_list_marker('١. x') is None  # noqa: RUF001 -- ARABIC-INDIC ONE
     assert match_list_marker('१. x') is None  # DEVANAGARI ONE
+
+
+# Not corpus cases, because Prettier rewrites the structure of each of these and
+# the parity page would count that as a decision about joining.
+@pytest.mark.parametrize(
+    'text',
+    (
+        pytest.param(
+            '- * *\n  ```\n  echo one\n```\nx = 1\ny = 2\n',
+            id='mixed characters open list items and make no thematic break',
+        ),
+        pytest.param(
+            '1. A step.\n===\n   ```\n   echo one\n```\nx = 1\ny = 2\n',
+            id='an underline outside a list item is a lazy line',
+        ),
+        pytest.param(
+            'Text\n01. ```\n    <!--\n    ```\n```\n-->\nx = 1\ny = 2\n```\n',
+            id='a one with a leading zero may interrupt a paragraph',
+        ),
+        pytest.param(
+            '~~~ a `tick`\nx = 1\ny = 2\n~~~\n',
+            id='the info string of a tilde fence may hold a backtick',
+        ),
+    ),
+)
+def test_a_fence_belongs_to_the_container_it_opens_in(text: str) -> None:
+    """The lines of a code block stay apart."""
+    assert unwrap_markdown_prose(text).content == text
 
 
 def test_the_ignore_directive_is_matched_exactly() -> None:
