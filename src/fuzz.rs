@@ -190,6 +190,11 @@ pub const FRAGMENTS: &[&str] = &[
     "<!-- an open comment",
     "-->",
     "<!-- a closed comment -->",
+    // Two lines that look like a tag and start no HTML block: a paragraph runs
+    // above the first, and the second is no complete tag. Each is drawn whole
+    // with the fence line that it must not hide.
+    "a path such as\n<path>\n```",
+    "> <Tabs items={['a']}>\n> ```",
     // The ignore directive in the spellings that matter: canonical, tight, and
     // quoted, plus two near misses the exact match has to reject. In the bank
     // rather than only in the corpus because what the corpus cannot reach is a
@@ -576,6 +581,14 @@ mod tests {
                     && run[2].is_empty()
             }),
             "no blank line in a fence under a tag"
+        );
+        assert!(
+            reaches(2, |run| {
+                match_opening_html_block(run[0]).is_some()
+                    && !starts_html_block(run[0], true)
+                    && match_opening_fence(run[1]).is_some()
+            }),
+            "no fence under a line that looks like a tag"
         );
     }
 

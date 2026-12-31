@@ -1,0 +1,5 @@
+name: A fence under an opening tag leaves two readings
+why: A tag that is complete and alone on its line starts HTML, so a renderer reads the first fence line as part of it and the last two lines of code as prose. The author wrote a code block inside a component. The lines are code in one of the two readings, so they stay as written.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

@@ -613,6 +613,11 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
         if in_html_block:
             flush()
             append_to_output(line)
+            # A tag with raw text in it hides a fence from its author too.
+            if html_block_tag not in _RAW_HTML_TAGS and (
+                fences_hold(body) or fences_open(body)
+            ):
+                continue
             if f'</{html_block_tag}>' in body.lower() or (
                 html_block_tag not in _RAW_HTML_TAGS and not body.strip()
             ):
@@ -645,6 +650,12 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
                 # deeper line is content, so only `<` drops.
                 if depth >= bq_depth:
                     append_to_output(line)
+                    if (
+                        in_bq_html_block
+                        and bq_html_block_tag not in _RAW_HTML_TAGS
+                        and fences_open(body)
+                    ):
+                        continue
                     if bq_html_literal_terminator:
                         if bq_html_literal_terminator in _peel_blockquote_levels(
                             body, bq_depth

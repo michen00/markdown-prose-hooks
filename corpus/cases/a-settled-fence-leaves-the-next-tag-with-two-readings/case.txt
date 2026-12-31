@@ -1,0 +1,5 @@
+name: A fence that both readings agree on leaves the next one with two readings
+why: The first tag is not complete, so both readings find its fence and are in step after it. The closing tag and the opening tag below run to the next blank line as HTML, and that hides the second fence from a renderer. Reading only what a renderer reads would join the last two lines of the second code block.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

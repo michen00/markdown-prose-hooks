@@ -1,0 +1,5 @@
+name: A fence under a quoted opening tag leaves two readings
+why: The rule for an opening tag at the margin, inside a quote. HTML in a quote is tracked by a test of its own, so a fix for one of the two leaves the other as it was.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

@@ -232,8 +232,14 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
         if let Some(tag) = state.html_block_tag.take() {
             state.flush();
             state.output.push_str(line);
+            let raw = is_raw_html_tag(&tag);
+            // A tag with raw text in it hides a fence from its author too.
+            if !raw && (state.fences.holds(body) || state.fences.opens(body)) {
+                state.html_block_tag = Some(tag);
+                continue;
+            }
             let closed = body.to_lowercase().contains(&format!("</{tag}>"))
-                || (!is_raw_html_tag(&tag) && py_trim(body).is_empty());
+                || (!raw && py_trim(body).is_empty());
             if !closed {
                 state.html_block_tag = Some(tag);
             }
@@ -265,6 +271,13 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
             if match_blockquote(body).is_some() && split_blockquote_stack(body).0 >= state.bq_depth
             {
                 state.output.push_str(line);
+                let raw = state
+                    .bq_html_block_tag
+                    .as_deref()
+                    .is_none_or(is_raw_html_tag);
+                if !raw && state.fences.opens(body) {
+                    continue;
+                }
                 state.close_blockquote_state(body);
                 continue;
             }

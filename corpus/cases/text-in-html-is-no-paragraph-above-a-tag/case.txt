@@ -1,0 +1,5 @@
+name: Text in HTML is no paragraph above a tag
+why: The first tag starts HTML that runs to the blank line, so the line of text below it is no paragraph, and the placeholder and the first fence line are HTML too. A renderer reads the closing fence as an opening one and the last two lines as code, and they stay as written.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged
