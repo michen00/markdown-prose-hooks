@@ -7,6 +7,7 @@ identical directory, which is what makes cross-language parity checkable rather
 than asserted. The format is documented in `corpus/README.md`.
 """
 
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
@@ -89,7 +90,7 @@ _COUNT_KEYS = 'paragraphs_unwrapped', 'line_breaks_removed'
 
 
 def _expected_source(
-    slug: str, meta: dict[str, str], *, answer_key_exists: bool
+    slug: str, meta: Mapping[str, str], *, answer_key_exists: bool
 ) -> str:
     """Return where a case's expected output comes from.
 
@@ -107,8 +108,7 @@ def _expected_source(
         AssertionError: The case states no expected output, states it twice, names an
             unknown relation, or records a count for unchanged output.
     """
-    declared = meta.get('expected')
-    if declared is None:
+    if (declared := meta.get('expected')) is None:
         if answer_key_exists:
             return _FROM_FILE
         msg = f'{slug}: states no expected output'
@@ -201,12 +201,12 @@ def test_a_declared_case_recording_a_count_is_rejected() -> None:
         _expected_source('slug', meta, answer_key_exists=False)
 
 
-CASES = _load_corpus()
+CASES = tuple(_load_corpus())
 
 
 def test_the_corpus_is_not_empty() -> None:
     """A wrong corpus path would otherwise make every case silently vanish."""
-    # Parametrizing over an empty list collects zero tests and reports success,
+    # Parametrizing over an empty tuple collects zero tests and reports success,
     # so the suite has to assert that the corpus was found at all.
     assert CASES, f'no conformance cases found under {_CORPUS}'
 

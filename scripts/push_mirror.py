@@ -41,6 +41,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -188,7 +189,7 @@ def tag_exists(repository: str, tag: str, token: str) -> bool:
     )
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Land one mirror, and tag it when the tag is not already spoken for."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', required=True, help='owner/name of the mirror')

@@ -33,6 +33,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[1]
@@ -156,7 +157,7 @@ def build(kind: str, destination: Path, *, lockfile: bool = True) -> None:
             raise SystemExit(message)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Generate both mirrors under the given directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path, help='directory to write py/ and rs/ into')

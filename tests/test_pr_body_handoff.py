@@ -18,6 +18,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -116,7 +117,7 @@ def _workspace(tmp_path: Path, job: str) -> Path:
 
 
 def _run(
-    tmp_path: Path, job: str, step: dict[str, Any], environment: dict[str, str]
+    tmp_path: Path, job: str, step: Mapping[str, Any], environment: Mapping[str, str]
 ) -> _Run:
     """Run ``step`` as ``shell: bash`` does, and return what it set as outputs."""
     bin_dir = tmp_path / 'bin'

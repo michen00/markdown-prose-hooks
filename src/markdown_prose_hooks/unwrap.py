@@ -16,7 +16,7 @@ __all__ = (
 import argparse
 import json
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from re import Match, Pattern
@@ -692,7 +692,7 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
     )
 
 
-def _front_matter_closers(lines: list[str]) -> frozenset[str]:
+def _front_matter_closers(lines: Sequence[str]) -> frozenset[str]:
     """Return the lines that close the front matter ``lines`` opens, if any."""
     # A bare `---` at the start of a file is ambiguous: it can be either YAML
     # front-matter open or a Markdown thematic break. Only treat it as front
@@ -946,7 +946,7 @@ def _is_link_only_line(body: str) -> bool:
     return _MATCH_LINK_ONLY_LINE(rest) is not None
 
 
-def _link_block_indexes(lines: list[str]) -> frozenset[int]:
+def _link_block_indexes(lines: Iterable[str]) -> frozenset[int]:
     """Return the indexes of every line sitting inside a run of link-only lines."""
     # A run is what makes a badge block structural, and the main loop sees one
     # line at a time, so the runs are measured up front. The trailing sentinel
@@ -961,7 +961,7 @@ def _link_block_indexes(lines: list[str]) -> frozenset[int]:
         if end - run_start >= _LINK_BLOCK_FLOOR:
             update_indexes(range(run_start, end))
 
-    for index, line in enumerate([*lines, '']):
+    for index, line in enumerate((*lines, '')):
         body = _split_eol(line)[0]
         if not _is_link_only_line(body):
             close_run(index)
@@ -1179,7 +1179,7 @@ def _pattern_matches(pattern: _IgnorePattern, components: tuple[str, ...]) -> bo
     # non-trailing slash, which is two rules for one question; this subset keeps
     # one, because full gitignore fidelity across two hand-written
     # implementations is a parity liability rather than a feature.
-    starts = (0,) if pattern.anchored else tuple(range(len(components)))
+    starts = (0,) if pattern.anchored else range(len(components))
     for start in starts:
         rest = components[start:]
         if not pattern.dir_only:
@@ -1251,11 +1251,11 @@ def _build_ignore_rules(
                 f'{source.as_posix()}: cannot read --ignore-file '
                 f'({_describe_error(exc)})',
             )
-    patterns = [
+    patterns = (
         pattern
-        for line in [*lines, *args.exclude]
+        for line in (*lines, *args.exclude)
         if (pattern := _parse_ignore_pattern(line)) is not None
-    ]
+    )
     return _IgnoreRules(patterns=tuple(patterns)), errors
 
 
@@ -1326,6 +1326,7 @@ def _collect_input_paths(
                 f'({_describe_error(exc)})',
             )
         else:
+            append_to_paths = paths.append
             # The same three boundaries the transform uses. A list entry holding a
             # vertical tab is one path with an odd character in it, not two paths.
             for line in _split_lines(contents):
@@ -1342,7 +1343,7 @@ def _collect_input_paths(
                         f'pipe; use ./{_STDIN_ARG} for a file named that',
                     )
                     continue
-                paths.append(line)
+                append_to_paths(line)
     return paths, errors
 
 
@@ -1520,8 +1521,7 @@ def _pin_stream_newlines() -> None:
     are not ours to pin anyway.
     """
     for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, 'reconfigure', None)
-        if reconfigure is not None:
+        if (reconfigure := getattr(stream, 'reconfigure', None)) is not None:
             reconfigure(newline='\n')
 
 
@@ -1623,7 +1623,7 @@ def _run_stdin(args: argparse.Namespace) -> Literal[0, 1]:
     return 1 if args.fail_on_change and changed else 0
 
 
-def main(argv: list[str] | None = None) -> Literal[0, 1]:
+def main(argv: Sequence[str] | None = None) -> Literal[0, 1]:
     """Run the Markdown prose unwrap command."""
     _pin_stream_newlines()
     args = _build_parser().parse_args(argv)

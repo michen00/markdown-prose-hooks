@@ -14,7 +14,7 @@ file's own header argues for.
 """
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -335,7 +335,7 @@ _SMOKE = 'smoke.yml'
 _JOB_OUTPUT = re.compile(r'\bneeds\.')
 
 
-def _may_write(document: dict[str, Any], job: dict[str, Any]) -> bool:
+def _may_write(document: Mapping[str, Any], job: Mapping[str, Any]) -> bool:
     """Return whether ``job`` can hold a write scope when it runs."""
     # A job declaring nothing takes the workflow's set, and a workflow
     # declaring nothing takes whatever the caller granted. This file cannot
@@ -384,14 +384,13 @@ def test_contract_checkout(contract: Contract) -> None:
     jobs = _load(_WORKFLOWS / contract.filename)['jobs']
     for expected in contract.jobs:
         job = jobs[expected.name]
-        # A job calling a reusable workflow has no steps of its own, so the
-        # list below would come out empty and the promise would read as kept
-        # while whatever it delegated to checked out whatever it liked.
+        # A job calling a reusable workflow has no `steps` key, so the lookup
+        # below would raise a bare KeyError.
         assert 'uses' not in job, (
             f'{contract.filename} hands {expected.name} to another workflow, '
             'whose steps this contract cannot see'
         )
-        used = [step['uses'] for step in job['steps'] if 'uses' in step]
+        used = (step['uses'] for step in job['steps'] if 'uses' in step)
         checks_out = any(action.startswith('actions/checkout') for action in used)
         assert checks_out is expected.checks_out, expected.name
 
