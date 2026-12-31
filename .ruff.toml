@@ -8,9 +8,6 @@ ignore = [
   'COM812',  # missing-trailing-comma
   'CPY001',  # missing-copyright-notice
   'PLR2004',  # magic-value-comparison
-  'RUF001',  # ambiguous-unicode-character-string
-  'RUF002',  # ambiguous-unicode-character-docstring
-  'RUF003',  # ambiguous-unicode-character-comment
   'TD002',  # missing-todo-author
   'TD003',  # missing-todo-link
 ]
@@ -28,6 +25,8 @@ extend-select = [
 ]
 preview = true  # for the D42x and DOC rules
 explicit-preview-rules = true  # keeps 'ALL' from selecting other preview rules
+allowed-confusables = ['µ', '×']  # micro and multiplication signs
+unfixable = ['T201']  # a stray print is reported, not deleted
 
 [lint.flake8-pytest-style]
 parametrize-values-type = 'tuple'
@@ -51,6 +50,7 @@ max-complexity = 15
   'T201',  # print
 ]
 'tests/**/*.py' = [
+  'D100',  # undocumented-public-module
   'INP001',  # implicit-namespace-package
   'S101',  # assert
   'S603',  # subprocess-without-shell-equals-true

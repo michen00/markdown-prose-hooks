@@ -369,7 +369,7 @@ def test_an_ordered_list_marker_is_ascii_digits_only() -> None:
     # and a second implementation would have had to pin a Unicode version to
     # agree with either one of them.
     assert match_list_marker('1. x') == ('1. ', 3, 'x')
-    assert match_list_marker('١. x') is None  # ARABIC-INDIC ONE
+    assert match_list_marker('١. x') is None  # noqa: RUF001 -- ARABIC-INDIC ONE
     assert match_list_marker('१. x') is None  # DEVANAGARI ONE
 
 
