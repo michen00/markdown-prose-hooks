@@ -1179,7 +1179,7 @@ def _pattern_matches(pattern: _IgnorePattern, components: tuple[str, ...]) -> bo
     # non-trailing slash, which is two rules for one question; this subset keeps
     # one, because full gitignore fidelity across two hand-written
     # implementations is a parity liability rather than a feature.
-    starts = (0,) if pattern.anchored else tuple(range(len(components)))
+    starts = (0,) if pattern.anchored else range(len(components))
     for start in starts:
         rest = components[start:]
         if not pattern.dir_only:
@@ -1251,11 +1251,11 @@ def _build_ignore_rules(
                 f'{source.as_posix()}: cannot read --ignore-file '
                 f'({_describe_error(exc)})',
             )
-    patterns = [
+    patterns = (
         pattern
         for line in [*lines, *args.exclude]
         if (pattern := _parse_ignore_pattern(line)) is not None
-    ]
+    )
     return _IgnoreRules(patterns=tuple(patterns)), errors
 
 

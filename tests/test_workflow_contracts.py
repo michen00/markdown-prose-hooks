@@ -385,13 +385,13 @@ def test_contract_checkout(contract: Contract) -> None:
     for expected in contract.jobs:
         job = jobs[expected.name]
         # A job calling a reusable workflow has no steps of its own, so the
-        # list below would come out empty and the promise would read as kept
+        # generator below would come out empty and the promise would read as kept
         # while whatever it delegated to checked out whatever it liked.
         assert 'uses' not in job, (
             f'{contract.filename} hands {expected.name} to another workflow, '
             'whose steps this contract cannot see'
         )
-        used = [step['uses'] for step in job['steps'] if 'uses' in step]
+        used = (step['uses'] for step in job['steps'] if 'uses' in step)
         checks_out = any(action.startswith('actions/checkout') for action in used)
         assert checks_out is expected.checks_out, expected.name
 
