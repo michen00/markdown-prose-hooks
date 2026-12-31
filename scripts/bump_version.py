@@ -62,7 +62,7 @@ LOCKFILES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('Cargo.lock', ('cargo', 'update', '--offline', '--workspace')),
 )
 
-VERSION = re.compile(r'^\d+\.\d+\.\d+$')
+VERSION = re.compile(r'^[0-9]+\.[0-9]+\.[0-9]+\Z')
 
 # This package's own entry, which both lockfiles happen to spell the same way.
 # Found by name rather than by searching for the number, because a bare version
