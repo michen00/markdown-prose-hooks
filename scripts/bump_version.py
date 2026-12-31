@@ -73,7 +73,8 @@ def current_version() -> str:
     text = (REPO / 'pyproject.toml').read_text(encoding='utf-8')
     match = re.search(r'^version = "(.+)"$', text, re.MULTILINE)
     if match is None:
-        raise SystemExit('pyproject.toml carries no version line')
+        msg = 'pyproject.toml carries no version line'
+        raise SystemExit(msg)
     return match.group(1)
 
 
@@ -130,7 +131,8 @@ def relock() -> list[str]:
             command, cwd=REPO, capture_output=True, text=True, check=False
         )
         if result.returncode != 0:
-            raise SystemExit(f'{name}: {" ".join(command)} failed\n{result.stderr}')
+            msg = f'{name}: {" ".join(command)} failed\n{result.stderr}'
+            raise SystemExit(msg)
         done.append(name)
     return done
 
@@ -154,14 +156,16 @@ def verify_sites(old: str) -> None:
         if template.format(v=old) in (REPO / name).read_text(encoding='utf-8')
     ]
     if stale:
-        raise SystemExit(f'still naming {old}: {", ".join(stale)}')
+        msg = f'still naming {old}: {", ".join(stale)}'
+        raise SystemExit(msg)
 
 
 def verify_lockfiles(new: str) -> None:
     """Prove both lockfiles were refreshed to the new version."""
     stale = stale_lockfiles(new)
     if stale:
-        raise SystemExit(f'not refreshed to {new}: {", ".join(stale)}')
+        msg = f'not refreshed to {new}: {", ".join(stale)}'
+        raise SystemExit(msg)
 
 
 def resume(new: str) -> None:
@@ -183,15 +187,17 @@ def resume(new: str) -> None:
         if template.format(v=new) not in (REPO / name).read_text(encoding='utf-8')
     ]
     if unwritten:
-        raise SystemExit(
+        msg = (
             f'{new} is written in pyproject.toml but not in '
             f'{", ".join(unwritten)} -- a bump died mid-write, and which '
             'version to replace is no longer readable from the tree; set the '
             'rest by hand'
         )
+        raise SystemExit(msg)
     stale = stale_lockfiles(new)
     if not stale:
-        raise SystemExit(f'already at {new}')
+        msg = f'already at {new}'
+        raise SystemExit(msg)
     print(f'pins already at {new}, {", ".join(stale)} left behind')
     for name in relock():
         print(f'{name}: relocked')
@@ -202,7 +208,8 @@ def resume(new: str) -> None:
 def main() -> None:
     """Rewrite every pinned version to the one named on the command line."""
     if len(sys.argv) != 2 or not VERSION.match(sys.argv[1]):
-        raise SystemExit('usage: bump_version.py X.Y.Z')
+        msg = 'usage: bump_version.py X.Y.Z'
+        raise SystemExit(msg)
     new = sys.argv[1]
     old = current_version()
     if old == new:
