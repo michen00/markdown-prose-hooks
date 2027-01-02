@@ -25,8 +25,9 @@ from typing import Final, Literal
 
 Matcher = Callable[[str], Match[str] | None]
 
+# A line with another backtick after its opening backticks is text, not a fence.
 _MATCH_FENCE: Final[Matcher] = re_compile(
-    r'^(?P<indent> {0,3})(?P<fence>`{3,}|~{3,})'
+    r'^(?P<indent> {0,3})(?P<fence>`{3,}(?![^`]*`)|~{3,})'
 ).match
 # `[0-9]` and not `\d`, in every pattern here that counts. CommonMark defines an
 # ordered list marker as "a sequence of 1-9 arabic digits (0-9)", so no renderer
@@ -37,8 +38,10 @@ _MATCH_FENCE: Final[Matcher] = re_compile(
 # second implementation would have had to pin a Unicode version to agree with
 # either.
 _MATCH_LIST: Final[Matcher] = re_compile(r'^(?:[-+*]|[0-9]+[.)])\s+').match
+# Past four spaces, the content starts one space after the marker and the rest
+# indents a code block.
 _MATCH_LIST_MARKER: Final[Matcher] = re_compile(
-    r'^(?P<indent> {0,3})(?P<marker>[-+*]|[0-9]+[.)])(?P<sp> +)',
+    r'^(?P<indent> {0,3})(?P<marker>[-+*]|[0-9]+[.)])(?P<sp> {1,4}(?! )| )',
 ).match
 # Single-letter alphabetic enumerators (`a.`, `b)`) are not CommonMark ordered
 # markers (those require digits), so the list patterns above skip them. They are
@@ -56,6 +59,17 @@ _SUB_BLOCKQUOTE_PREFIX = _BLOCKQUOTE_PREFIX_PATTERN.sub
 _MATCH_SETEXT: Final[Matcher] = re_compile(r'^(?:=+|-+)\s*$').match
 _MATCH_THEMATIC: Final[Matcher] = re_compile(r'^(?:[-*_]\s*){3,}$').match
 _MATCH_LINK_REFERENCE: Final[Matcher] = re_compile(r'^\[[^\]]+\]:').match
+# CommonMark's own thematic break, which does not mix characters the way
+# `_MATCH_THEMATIC` does, and its ATX heading.
+_MATCH_STRICT_THEMATIC: Final[Matcher] = re_compile(
+    r'^ {0,3}([-*_])(?: *\1){2,} *$'
+).match
+_MATCH_ATX_HEADING: Final[Matcher] = re_compile(r'^#{1,6}(?: |$)').match
+# A blockquote's entry in a container stack, where a list item's is the number of
+# columns that indent its content.
+_QUOTE: Final = 0
+# The list markers that may interrupt a paragraph, leading zeros aside.
+_INTERRUPTING_MARKERS: Final = frozenset({'-', '+', '*', '1.', '1)'})
 # The comment delimiters, which the multi-line form splits lines on.
 _COMMENT_OPEN: Final = '<!--'
 _COMMENT_CLOSE: Final = '-->'
@@ -202,6 +216,80 @@ class _Paragraph:
     extras: list[tuple[str, str]] = field(default_factory=list)
 
 
+@dataclass(slots=True)
+class _FenceTracker:
+    """The containers around the current line, and the code fence open in them.
+
+    A fence belongs to the quotes and list items it opens in, and it closes on a
+    fence line inside them. A line outside its quote ends it unclosed. A line
+    outside its list item leaves it in doubt: a renderer ends the fence there,
+    and an author who writes the code at the margin does not. Every line below
+    stays as written, until a quote around that item ends. When a line is outside
+    several containers, the outermost of them decides.
+    """
+
+    # Outermost first: `_QUOTE`, or the columns that indent a list item's content.
+    containers: tuple[int, ...] = ()
+    fence: tuple[str, int] | None = None
+    in_doubt: bool = False
+    # A paragraph may continue on a line outside its containers.
+    in_paragraph: bool = False
+    # A list item that holds nothing yet ends at a blank line.
+    in_empty_item: bool = False
+
+    def holds(self, body: str) -> bool:
+        """Return whether ``body`` is inside the open fence or closes it."""
+        if self.fence is None:
+            return False
+        depth, inner = _peel_containers(body.expandtabs(4), self.containers)
+        if depth < len(self.containers):
+            if self.containers[depth] == _QUOTE:
+                self.fence = None
+                self.in_doubt = False
+                return False
+            while depth and self.containers[depth - 1] != _QUOTE:
+                depth -= 1
+            self.containers = self.containers[:depth]
+            self.in_doubt = True
+        elif not self.in_doubt and _is_closing_fence(inner, *self.fence):
+            self.fence = None
+        # A renderer reads a line in doubt as text, so a paragraph may be open.
+        self.in_paragraph = self.in_doubt and bool(inner.strip(' '))
+        return True
+
+    def opens(self, body: str) -> bool:
+        """Read ``body``, a line outside any fence, and return whether it opens one."""
+        depth, inner = _peel_containers(body.expandtabs(4), self.containers)
+        inside = depth == len(self.containers)
+        after_paragraph, self.in_paragraph = self.in_paragraph, False
+        after_empty_item, self.in_empty_item = self.in_empty_item, False
+        containers = [*self.containers[:depth]]
+        while (
+            opening := _match_container(inner, interrupts=after_paragraph and inside)
+        ) is not None:
+            width, inner = opening
+            containers.append(width)
+            after_paragraph = after_empty_item = False
+        if not (stripped := inner.strip(' ')):
+            if after_empty_item and inside:
+                containers.pop()
+            self.in_empty_item = len(containers) > depth and containers[-1] != _QUOTE
+        elif (fence := match_opening_fence(inner)) is not None:
+            self.fence = fence
+        elif inner.startswith('    '):
+            self.in_paragraph = after_paragraph
+        else:
+            self.in_paragraph = not (
+                stripped.startswith('<')
+                or _MATCH_ATX_HEADING(stripped)
+                or _MATCH_STRICT_THEMATIC(stripped)
+                or (after_paragraph and inside and _MATCH_SETEXT(stripped))
+            )
+        if not (after_paragraph and self.in_paragraph):
+            self.containers = tuple(containers)
+        return self.fence is not None
+
+
 # The three complexity rules are suppressed here and nowhere else in this
 # module. This function is one state machine over a document, and its
 # branches are the specification: each one is a context the corpus pins.
@@ -224,22 +312,18 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
     # A line number rather than a flag so an unclosed region can be reported
     # against the marker that opened it.
     ignore_block_line = 0
-    in_fence = False
-    fence_char = ''
-    fence_len = 0
+    fences = _FenceTracker()
+    fences_hold = fences.holds
+    fences_open = fences.opens
     html_literal_terminator = ''
     in_html_block = False
     html_block_tag = ''
-    in_bq_fence = False
-    bq_fence_char = ''
-    bq_fence_len = 0
     bq_html_literal_terminator = ''
     in_bq_html_block = False
     bq_html_block_tag = ''
-    # How many blockquote levels the line that armed the quoted fence, the
-    # quoted HTML block or the quoted HTML literal carried. One field serves all
-    # three because only one is ever armed. Nothing reads it while none is, so it
-    # is never cleared.
+    # How many blockquote levels the line that armed the quoted HTML block or the
+    # quoted HTML literal carried. One field serves both because only one is ever
+    # armed. Nothing reads it while neither is, so it is never cleared.
     bq_depth = 0
     # The content of a comment that opened on an earlier line, one entry per
     # line so far, or ``None`` when no comment is open or the open literal is not
@@ -378,11 +462,11 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
             directive_armed = True
 
     def arm_blockquote_state() -> None:
-        """Arm container-scoped state for a fence or HTML run opened inside a quote."""
-        nonlocal bq_html_literal_terminator, in_bq_fence, bq_fence_char, bq_fence_len
-        nonlocal in_bq_html_block, bq_html_block_tag, bq_depth
+        """Arm container-scoped state for an HTML run opened inside a quote."""
+        nonlocal bq_html_literal_terminator, in_bq_html_block, bq_html_block_tag
+        nonlocal bq_depth
         # The tests read the line with the whole marker stack off, although the
-        # calling branch peeled one level. Under a single peel, a fence opened
+        # calling branch peeled one level. Under a single peel, a comment opened
         # two levels down would still begin with `>` and arm nothing, leaving a
         # marker inside it live. `body` and `index` are the loop's, read rather
         # than passed.
@@ -391,10 +475,6 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
             bq_html_literal_terminator = terminator
             bq_depth = depth
             open_comment_run(terminator)
-        elif (opening := match_opening_fence(inner)) is not None:
-            in_bq_fence = True
-            bq_fence_char, bq_fence_len = opening
-            bq_depth = depth
         elif (tag := match_opening_html_block(inner)) is not None:
             in_bq_html_block = True
             bq_html_block_tag = tag
@@ -446,28 +526,24 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
                 in_html_block = False
                 html_block_tag = ''
             continue
-        if in_fence:
+        if fences_hold(body):
             flush()
             append_to_output(line)
-            if _is_closing_fence(body, fence_char, fence_len):
-                in_fence = False
-                fence_char = ''
-                fence_len = 0
+            if fences.in_doubt and _is_ignore_block_end(body):
+                ignore_block_line = 0
             continue
-        if in_bq_fence or bq_html_literal_terminator or in_bq_html_block:
-            # Container-scoped fence / HTML state armed by an opener inside a
-            # blockquote (`> `````, `> <!--`, or `> <tag>`). While armed, every
-            # blockquote body line passes through raw instead of being buffered,
-            # so multi-line code and HTML bodies survive intact. A line
-            # carrying no blockquote prefix, or fewer markers than the container
-            # was armed at, means that quote ended without a closer — drop state
-            # and reprocess.
+        if bq_html_literal_terminator or in_bq_html_block:
+            # Container-scoped HTML state armed by an opener inside a blockquote
+            # (`> <!--` or `> <tag>`). While armed, every blockquote body line
+            # passes through raw instead of being buffered, so multi-line HTML
+            # bodies survive intact. A line carrying no blockquote prefix, or
+            # fewer markers than the container was armed at, means that quote
+            # ended without a closer — drop state and reprocess.
             if match_blockquote(body) is not None:
-                # A fence or an HTML block closes only at the depth that armed
-                # it, since one level deeper a closing fence is the text it
-                # spells. A literal closes on its delimiter at that depth or
-                # deeper, as in CommonMark, and the delimiter is read under the
-                # armed depth: see `_peel_blockquote_levels`.
+                # An HTML block closes only at the depth that armed it. A literal
+                # closes on its delimiter at that depth or deeper, as in
+                # CommonMark, and the delimiter is read under the armed depth:
+                # see `_peel_blockquote_levels`.
                 depth, inner = _split_blockquote_stack(body)
                 # A line quoted less deeply than the container ends it, as a
                 # line with no marker does, and CommonMark ends every container
@@ -485,14 +561,6 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
                         else:
                             continue_comment_run()
                     elif (
-                        in_bq_fence
-                        and depth == bq_depth
-                        and _is_closing_fence(inner, bq_fence_char, bq_fence_len)
-                    ):
-                        in_bq_fence = False
-                        bq_fence_char = ''
-                        bq_fence_len = 0
-                    elif (
                         in_bq_html_block
                         and depth == bq_depth
                         and (
@@ -506,15 +574,14 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
                         in_bq_html_block = False
                         bq_html_block_tag = ''
                     continue
-            in_bq_fence = False
-            bq_fence_char = ''
-            bq_fence_len = 0
             bq_html_literal_terminator = ''
             in_bq_html_block = False
             bq_html_block_tag = ''
             # The quote ended before the comment closed, so what it holds is
             # no marker.
             comment_parts = None
+
+        opens_fence = fences_open(body)
 
         # All three markers are looked for below the fence, front-matter and HTML
         # guards on purpose, which is what makes any of them inert inside any of
@@ -533,13 +600,11 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
             # not close the region: the guards above consume those lines before
             # this branch sees them. Without this the three inert contexts
             # would hold for the line form and not for the region form.
-            if (opening_fence := match_opening_fence(body)) is not None:
-                fence_char, fence_len = opening_fence
-                in_fence = True
+            if opens_fence:
                 append_to_output(line)
                 continue
-            # And a quoted one, or the rule would read "inert inside a fence,
-            # unless the fence is inside a blockquote". The closing marker is
+            # And a quoted HTML run, or the rule would read "inert inside HTML,
+            # unless the HTML is inside a blockquote". The closing marker is
             # tested above this, so `> <!-- unwrap-ignore-end -->` still closes
             # the region -- what this guards is a marker quoted inside a
             # container opened within one.
@@ -595,10 +660,8 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
             append_to_output(line)
             continue
 
-        if (opening_fence := match_opening_fence(body)) is not None:
+        if opens_fence:
             flush()
-            fence_char, fence_len = opening_fence
-            in_fence = True
             append_to_output(line)
             continue
 
@@ -614,10 +677,9 @@ def unwrap_markdown_prose(text: str) -> UnwrapResult:  # noqa: C901, PLR0912, PL
             if _is_container_structural_break(rest):
                 flush()
                 append_to_output(line)
-                # Arm container-scoped state when the structural break opens a
-                # fence or HTML block. Without it, the next `> ...` body lines
-                # would be folded back into a new blockquote paragraph and
-                # joined.
+                # Arm container-scoped state when the structural break opens an
+                # HTML block. Without it, the next `> ...` body lines would be
+                # folded back into a new blockquote paragraph and joined.
                 arm_blockquote_state()
                 continue
             if (
@@ -801,7 +863,8 @@ def _is_closing_fence(body: str, fence_char: str, fence_len: int) -> bool:
     closing = fence_char * fence_len
     if not stripped.startswith(closing):
         return False
-    return {*stripped[len(closing) :].strip()} <= {fence_char}
+    # Not a bare `strip`, which would take a no-break space off as well.
+    return not stripped.lstrip(fence_char).strip(' \t')
 
 
 def match_blockquote(body: str) -> tuple[str, str] | None:
@@ -840,6 +903,37 @@ def match_list_marker(body: str) -> tuple[str, int, str] | None:
     return body[: match.end()], match.end(), body[match.end() :]
 
 
+def _match_container(body: str, *, interrupts: bool) -> tuple[int, str] | None:
+    """Return the container that ``body`` opens with, and what follows its marker."""
+    if (quote := match_blockquote(body)) is not None:
+        return _QUOTE, quote[1]
+    # The added space lets a marker end its line.
+    if (item := match_list_marker(f'{body} ')) is None or _MATCH_STRICT_THEMATIC(body):
+        return None
+    prefix, width, rest = item
+    if not (content := rest.strip(' ')):
+        width = len(prefix.rstrip(' ')) + 1
+    if interrupts and not (content and prefix.strip(' 0') in _INTERRUPTING_MARKERS):
+        return None
+    return width, body[width:]
+
+
+def _peel_containers(body: str, containers: Iterable[int]) -> tuple[int, str]:
+    """Return how many of ``containers`` hold ``body``, and what is left inside them."""
+    depth = 0
+    for width in containers:
+        if width == _QUOTE:
+            if (quote := match_blockquote(body)) is None:
+                break
+            body = quote[1]
+        elif body[:width].strip(' '):
+            break
+        else:
+            body = body[width:]
+        depth += 1
+    return depth, body
+
+
 def _masked_code_spans(body: str) -> str:
     """Return ``body`` with every inline code span blanked out to spaces."""
     # Same length out as in, so a caller may still reason about columns.
@@ -852,10 +946,9 @@ def _is_container_structural_break(content: str) -> bool:
     # link references, setext/thematic break markers, whole-line-bold labels,
     # and fenced code openers (``` / ~~~) — anything that carries its own
     # block-level grammar or layout intent inside a blockquote or list item.
-    # Fence detection matters for list items where the marker pushes content
-    # past column 3, so the main loop's `_MATCH_FENCE` (0-3 indent only)
-    # misses an indented code fence opener and would otherwise let the body
-    # collapse into the list paragraph.
+    # The tracker takes every line that opens a fence. The fence test here is for
+    # a line that only looks like one: a tab or a no-break space indents it, or
+    # its list marker cannot interrupt the paragraph above.
     return (
         True
         if (

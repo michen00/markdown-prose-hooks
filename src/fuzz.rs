@@ -80,6 +80,23 @@ pub const FRAGMENTS: &[&str] = &[
     "   ```",
     "    ```",
     "``` ```",
+    // Fences that belong to a list item, alone and nested with a quote both
+    // ways, and one that a tab indents. The indented fence lines below close
+    // some of them and not others.
+    "- ```",
+    "- > ```",
+    "> - ```",
+    ">\t```",
+    "  ```",
+    "  > code in an item, or a quote",
+    // The near misses: a closing fence with text after it, a code span at the
+    // start of a line, code indented behind a marker, and a marker that opens
+    // no item inside a paragraph.
+    "~~~ ~~",
+    "```x``` a leading code span",
+    "-     code behind a marker",
+    "2. ```",
+    "-",
     // Blockquote prefixes at several depths, with and without the space.
     "> quoted prose",
     ">no space after the marker",
@@ -488,6 +505,15 @@ mod tests {
             "no twice-quoted HTML literal with a shallower line under it"
         );
         assert!(has(|f| match_list_marker(f).is_some()), "no list marker");
+        assert!(
+            has(|f| match_list_marker(f)
+                .is_some_and(|(_, _, rest)| match_opening_fence(rest).is_some())),
+            "no fence behind a list marker"
+        );
+        assert!(
+            has(|f| f.starts_with("```") && match_opening_fence(f).is_none()),
+            "no code span that looks like a fence"
+        );
     }
 
     /// Every comment run in `doc`, at the top level, holding just the directive.

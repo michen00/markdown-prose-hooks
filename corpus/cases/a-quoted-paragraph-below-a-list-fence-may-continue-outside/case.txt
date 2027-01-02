@@ -1,0 +1,5 @@
+name: A quoted paragraph below a list fence may continue outside the quote
+why: The third line has no quote marker, but it continues the paragraph above it, so the quote is still open. A marker above one cannot interrupt that paragraph, and the fence line under it therefore opens a block that holds the last two lines. A tracker that forgets the paragraph reads the marker line as the opening fence and the next one as the closing fence, and it joins the code.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

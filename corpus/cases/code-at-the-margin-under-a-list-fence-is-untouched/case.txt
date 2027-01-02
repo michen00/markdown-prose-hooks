@@ -1,0 +1,5 @@
+name: Code written at the margin under a fence in a list item is untouched
+why: A renderer ends the fence with the list item, at the first line that is not indented for it, and shows the two lines below as prose. Their author wrote them as code. Neither reading is safe to act on, so every line below stays as written, and so does the paragraph at the end.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

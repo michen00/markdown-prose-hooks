@@ -1,0 +1,5 @@
+name: The content of an empty list item starts one column past its marker
+why: With no content on the marker line, CommonMark ignores the spaces there. The fence below is therefore inside the item, and the fence line at the margin does not close it. A renderer reads everything below that line as code.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

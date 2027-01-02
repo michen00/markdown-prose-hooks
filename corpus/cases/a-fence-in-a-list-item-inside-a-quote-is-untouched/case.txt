@@ -1,0 +1,4 @@
+name: A fence that opens behind a quote marker and a list marker is untouched
+why: A quote and a list item nest in either order, and a fence belongs to all of the containers in front of it. Reading only the quote left this one unrecorded, and its body was joined as quoted prose.
+paragraphs_unwrapped: 1
+line_breaks_removed: 1

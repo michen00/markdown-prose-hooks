@@ -1,0 +1,4 @@
+name: Text at the margin under a heading in a list item ends the item
+why: Only a paragraph takes a lazy continuation line. A heading is complete on its own line, so the text below it is outside the item, and so is the fence.
+paragraphs_unwrapped: 1
+line_breaks_removed: 1

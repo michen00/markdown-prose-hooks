@@ -1,0 +1,5 @@
+name: A marker under an empty list item opens an item inside it
+why: Neither item holds any text before the fence arrives, and no blank line has ended them. The first fence is in the inner item. The next fence line is indented for the outer item only, so it ends the inner one and does not close the fence. A renderer reads everything below that line as code.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

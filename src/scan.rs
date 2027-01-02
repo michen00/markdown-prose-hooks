@@ -11,6 +11,8 @@
 //! ought to do reproduces the reader's misunderstanding in a second language,
 //! which is the one failure a second implementation is supposed to catch.
 
+use std::ops::Range;
+
 /// Python's `str.isspace()`, `str.strip()`, and `\s` on a `str` pattern.
 ///
 /// One set of 29 code points, verified identical across all three on 3.10, 3.11,
@@ -146,6 +148,8 @@ pub fn front_matter_closers(lines: &[&str]) -> &'static [&'static str] {
 }
 
 /// `_MATCH_FENCE`: return `(fence_char, fence_len)` for a fenced code opener.
+///
+/// A line with another backtick after its opening backticks is text, not a fence.
 #[must_use]
 pub fn match_opening_fence(body: &str) -> Option<(char, usize)> {
     let bytes = body.as_bytes();
@@ -162,7 +166,8 @@ pub fn match_opening_fence(body: &str) -> Option<(char, usize)> {
         .iter()
         .take_while(|b| **b == fence_char as u8)
         .count();
-    (run >= 3).then_some((fence_char, run))
+    let is_text = fence_char == '`' && body[indent + run..].contains('`');
+    (run >= 3 && !is_text).then_some((fence_char, run))
 }
 
 /// `_is_closing_fence`: does `body` close a fence of this character and length?
@@ -172,17 +177,9 @@ pub fn is_closing_fence(body: &str, fence_char: char, fence_len: usize) -> bool 
     if body.len() - stripped.len() > 3 {
         return false;
     }
-    let mut rest = stripped;
-    for _ in 0..fence_len {
-        match rest.strip_prefix(fence_char) {
-            Some(shorter) => rest = shorter,
-            None => return false,
-        }
-    }
-    // Python asks whether the set of remaining characters is a subset of
-    // `{fence_char}`, and the empty set satisfies that -- as does an all-empty
-    // iterator here.
-    py_trim(rest).chars().all(|c| c == fence_char)
+    // Both fence characters are ASCII, so the bytes of the run are its length.
+    let rest = stripped.trim_start_matches(fence_char);
+    stripped.len() - rest.len() >= fence_len && rest.chars().all(|c| matches!(c, ' ' | '\t'))
 }
 
 /// `_MATCH_BLOCKQUOTE`: return `(prefix, rest)` for one blockquote level.
@@ -249,29 +246,44 @@ pub fn peel_blockquote_levels(body: &str, levels: usize) -> &str {
 /// `_MATCH_LIST_MARKER`: return `(prefix, content_col, rest)`.
 ///
 /// `content_col` is a byte offset, and since the narrowing to ASCII digits the
-/// whole prefix is ASCII -- a bounded run of spaces, the marker, then one or
-/// more spaces -- so it is also the character offset the Python reports. That
+/// whole prefix is ASCII -- a bounded run of spaces, the marker, then one to
+/// four spaces -- so it is also the character offset the Python reports. That
 /// was not true while the marker could be a Devanagari digit.
+///
+/// Past four spaces, the content starts one space after the marker and the rest
+/// indents a code block.
 ///
 /// The trailing run here is **ASCII spaces only**, where `is_list_line` takes
 /// any Python whitespace. They look like one predicate and are not: a tab after
 /// the marker gives `None` here and `true` there.
 #[must_use]
 pub fn match_list_marker(body: &str) -> Option<(&str, usize, &str)> {
+    let after_marker = match_bare_list_marker(body)?.end;
+    let spaces = body.as_bytes()[after_marker..]
+        .iter()
+        .take_while(|b| **b == b' ')
+        .count();
+    let content_col = after_marker
+        + match spaces {
+            0 => return None,
+            1..=4 => spaces,
+            _ => 1,
+        };
+    Some((&body[..content_col], content_col, &body[content_col..]))
+}
+
+/// Where the marker sits in a line that starts like a list item.
+///
+/// The marker alone, whatever comes after it, because a marker may also end its
+/// line.
+#[must_use]
+pub fn match_bare_list_marker(body: &str) -> Option<Range<usize>> {
     let bytes = body.as_bytes();
     let indent = leading_spaces(bytes);
     if indent > 3 {
         return None;
     }
-    let after_marker = match_marker(bytes, indent)?;
-    let mut cursor = after_marker;
-    while bytes.get(cursor) == Some(&b' ') {
-        cursor += 1;
-    }
-    if cursor == after_marker {
-        return None;
-    }
-    Some((&body[..cursor], cursor, &body[cursor..]))
+    Some(indent..match_marker(bytes, indent)?)
 }
 
 /// `_MATCH_LIST`: a marker at column zero followed by any Python whitespace.
@@ -340,6 +352,29 @@ pub fn is_thematic_break(body: &str) -> bool {
         }
     }
     markers >= 3
+}
+
+/// `_MATCH_STRICT_THEMATIC`: CommonMark's own thematic break.
+///
+/// One character throughout, unlike `is_thematic_break`, and up to three spaces
+/// in front of it.
+#[must_use]
+pub fn is_strict_thematic_break(body: &str) -> bool {
+    let indent = leading_spaces(body.as_bytes());
+    let rest = &body[indent..];
+    let Some(marker @ ('-' | '*' | '_')) = rest.chars().next() else {
+        return false;
+    };
+    indent <= 3
+        && rest.chars().all(|c| c == marker || c == ' ')
+        && rest.matches(marker).count() >= 3
+}
+
+/// `_MATCH_ATX_HEADING`: one to six `#`, then a space or the end of the line.
+#[must_use]
+pub fn is_atx_heading(body: &str) -> bool {
+    let rest = body.trim_start_matches('#');
+    (1..=6).contains(&(body.len() - rest.len())) && (rest.is_empty() || rest.starts_with(' '))
 }
 
 /// `_MATCH_LINK_REFERENCE`: `[label]:` with a non-empty label.
@@ -698,6 +733,8 @@ mod tests {
         assert_eq!(match_list_marker("- x"), Some(("- ", 2, "x")));
         assert_eq!(match_list_marker("-  x"), Some(("-  ", 3, "x")));
         assert_eq!(match_list_marker("   - x"), Some(("   - ", 5, "x")));
+        assert_eq!(match_list_marker("-    x"), Some(("-    ", 5, "x")));
+        assert_eq!(match_list_marker("-     x"), Some(("- ", 2, "    x")));
         assert_eq!(match_list_marker("    - x"), None);
         assert_eq!(match_list_marker("-x"), None);
         assert_eq!(match_list_marker("1.x"), None);
@@ -726,12 +763,16 @@ mod tests {
     }
 
     #[test]
-    fn a_closing_fence_tolerates_python_whitespace_after_it() {
-        assert!(is_closing_fence("```\u{1c}", '`', 3));
+    fn a_closing_fence_tolerates_only_spaces_and_tabs_after_it() {
         assert!(is_closing_fence("```", '`', 3));
         assert!(is_closing_fence("   ```", '`', 3));
-        assert!(is_closing_fence("``` ```", '`', 3));
         assert!(is_closing_fence("````", '`', 3));
+        assert!(is_closing_fence("``` \t ", '`', 3));
+        assert!(is_closing_fence("~~~~", '~', 3));
+        assert!(!is_closing_fence("``` ```", '`', 3));
+        assert!(!is_closing_fence("~~~ ~~", '~', 3));
+        assert!(!is_closing_fence("```\u{1c}", '`', 3));
+        assert!(!is_closing_fence("```\u{a0}", '`', 3));
         assert!(!is_closing_fence("    ```", '`', 3));
         assert!(!is_closing_fence("```x", '`', 3));
         assert!(!is_closing_fence("``", '`', 3));
@@ -744,6 +785,9 @@ mod tests {
         assert_eq!(match_opening_fence("~~~~"), Some(('~', 4)));
         assert_eq!(match_opening_fence("```rust"), Some(('`', 3)));
         assert_eq!(match_opening_fence(" ~~~ "), Some(('~', 3)));
+        assert_eq!(match_opening_fence("~~~ a `b`"), Some(('~', 3)));
+        assert_eq!(match_opening_fence("```a``` b"), None);
+        assert_eq!(match_opening_fence("```` a`"), None);
         assert_eq!(match_opening_fence("    ```"), None);
         assert_eq!(match_opening_fence("``"), None);
         assert_eq!(match_opening_fence("`~`"), None);
@@ -898,6 +942,28 @@ mod tests {
         assert!(!is_thematic_break("--"));
         assert!(!is_thematic_break(" ---"));
         assert!(!is_thematic_break("---x"));
+    }
+
+    #[test]
+    fn a_strict_thematic_break_may_not_mix_its_markers() {
+        assert!(is_strict_thematic_break("---"));
+        assert!(is_strict_thematic_break("   * * * "));
+        assert!(is_strict_thematic_break("_  _  _"));
+        assert!(!is_strict_thematic_break("-*_"));
+        assert!(!is_strict_thematic_break("- * * *"));
+        assert!(!is_strict_thematic_break("--"));
+        assert!(!is_strict_thematic_break("    ---"));
+        assert!(!is_strict_thematic_break("-\u{a0}-\u{a0}-"));
+    }
+
+    #[test]
+    fn an_atx_heading_takes_one_to_six_hashes_and_a_space() {
+        assert!(is_atx_heading("# a"));
+        assert!(is_atx_heading("###### a"));
+        assert!(is_atx_heading("#"));
+        assert!(!is_atx_heading("#a"));
+        assert!(!is_atx_heading("####### a"));
+        assert!(!is_atx_heading("a"));
     }
 
     #[test]

@@ -6,6 +6,7 @@
 
 pub mod cli;
 pub mod code_span;
+pub mod container;
 pub mod fuzz;
 pub mod ignore;
 pub mod label;
