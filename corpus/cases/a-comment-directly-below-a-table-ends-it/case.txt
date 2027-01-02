@@ -1,0 +1,4 @@
+name: a comment directly below a table ends it
+why: A comment that closes on its own line ends there, so the line below it opens a paragraph.
+paragraphs_unwrapped: 1
+line_breaks_removed: 1

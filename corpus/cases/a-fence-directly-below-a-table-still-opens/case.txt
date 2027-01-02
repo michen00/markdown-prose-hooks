@@ -1,0 +1,5 @@
+name: a fence directly below a table opens a code block
+why: Read as a row, the opening fence would leave the code below the blank line to be joined.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

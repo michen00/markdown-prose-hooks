@@ -1,0 +1,5 @@
+name: a tag that opens in one row and closes in a later one does not end the table
+why: GitHub reads the lines from the opening tag to the closing one as rows, so the lines below them are rows too.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

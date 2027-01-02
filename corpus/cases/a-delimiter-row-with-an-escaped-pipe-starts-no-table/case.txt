@@ -1,0 +1,4 @@
+name: a delimiter row with an escaped pipe starts no table
+why: A backslash makes the pipe text, and a delimiter row holds no text, so the prose below it still joins.
+paragraphs_unwrapped: 1
+line_breaks_removed: 1

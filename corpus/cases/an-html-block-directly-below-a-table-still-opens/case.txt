@@ -1,0 +1,5 @@
+name: an HTML block directly below a table keeps its lines
+why: Read as a plain row, the opening tag would leave the list item inside the block to be joined.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

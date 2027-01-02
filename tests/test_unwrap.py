@@ -18,10 +18,12 @@ import pytest
 from markdown_prose_hooks.unwrap import (
     _collapse_segment,
     _describe_error,
+    _ends_table,
     _is_ignore_block_end,
     _is_ignore_block_start,
     _is_ignore_directive,
     _match_glob_segment,
+    _opens_table,
     _split_components,
     main,
     match_list_marker,
@@ -423,6 +425,77 @@ def test_the_ignore_directive_is_matched_exactly() -> None:
     # The region markers are different words, not longer spellings of this one.
     assert not _is_ignore_directive('<!-- unwrap-ignore-start -->')
     assert not _is_ignore_directive('<!-- unwrap-ignore-end -->')
+
+
+def test_a_table_opens_on_a_delimiter_row() -> None:
+    """It is hyphens with a pipe or a colon, below a line that may be a header."""
+    # `src/table.rs` carries the same vectors.
+    assert _opens_table('| a | b | c |', '| --- | :-: | --: |')
+    assert _opens_table('a | b', '-|-')
+    assert _opens_table('  | a |', '|---|')
+    # One column needs no pipe in either row.
+    assert _opens_table('a', '|---|')
+    assert _opens_table('a', '---|')
+    assert _opens_table('a', '--:')
+    # GitHub wants as many cells in both rows, and the tool does not.
+    assert _opens_table('a | b | c', '---|---')
+    # An escaped pipe is no part of a delimiter row.
+    assert not _opens_table('a', r'--\|')
+    assert not _opens_table('a', r'\|---|')
+    assert not _opens_table('| a | b |', r'|---\||---|')
+    # Markers hold no cell, and one of the rows may lack its quote marker.
+    assert _opens_table('> | a |', '> |---|')
+    assert _opens_table('- | a |', '  |---|')
+    assert _opens_table('- - | a |', '    |---|')
+    assert _opens_table('> - | a |', '>   |---|')
+    assert _opens_table('1. > | a |', '   > |---|')
+    assert _opens_table('- > - | a |', '  >   |---|')
+    assert _opens_table('| a |', '> |---|')
+    # A heading underline, a bullet, an empty cell, and a gap in the hyphens.
+    assert not _opens_table('| a |', '---')
+    assert not _opens_table('a | b', '- | -')
+    assert not _opens_table('| a |', '|---||')
+    assert not _opens_table('| a |', '|- -|')
+    assert not _opens_table('| a |', '|:|')
+    # A line that starts another block is no header row, and neither is an empty one.
+    # A tag left open may close in a later row.
+    assert not _opens_table('# a', '|---|')
+    assert not _opens_table('|', '|---|')
+    assert not _opens_table('', '')
+    assert _opens_table('<b>a | b', '---|---')
+
+
+def test_a_table_ends_only_where_a_paragraph_does_too() -> None:
+    """A row needs no pipe, so what ends a table is named instead."""
+    # `src/table.rs` carries the same vectors.
+    assert not _ends_table('| 1 |')
+    assert not _ends_table('a note')
+    assert not _ends_table('  a note')
+    assert not _ends_table('||')
+    assert not _ends_table('#1')
+    assert not _ends_table('####### a')
+    assert not _ends_table('--')
+    assert not _ends_table('===')
+    assert not _ends_table('[a]: b')
+    assert not _ends_table('<b>a</b> note')
+    assert not _ends_table('<b>a')
+    # Only spaces and tabs make a line blank, so a no-break space is a cell.
+    assert not _ends_table('\u00a0')
+    assert _ends_table('')
+    assert _ends_table(' \t')
+    assert _ends_table('|')
+    assert _ends_table('# a')
+    assert _ends_table('######')
+    assert _ends_table('- a')
+    assert _ends_table('2. a')
+    assert _ends_table('---')
+    assert _ends_table('```')
+    assert _ends_table('<!-- a -->')
+    assert _ends_table('<?php')
+    # A quote marker neither ends a table nor hides what does.
+    assert not _ends_table('> a note')
+    assert _ends_table('>')
+    assert _ends_table('> - a')
 
 
 def test_the_region_markers_are_matched_exactly() -> None:

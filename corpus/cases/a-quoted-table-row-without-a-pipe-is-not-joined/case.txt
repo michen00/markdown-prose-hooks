@@ -1,0 +1,4 @@
+name: a quoted table keeps a row without a pipe, up to a quoted blank line
+why: The rows are counted without the quote marker, and a marker with nothing after it is the blank line that ends the table.
+paragraphs_unwrapped: 1
+line_breaks_removed: 1
