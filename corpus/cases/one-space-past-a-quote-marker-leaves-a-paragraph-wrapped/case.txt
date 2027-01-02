@@ -1,0 +1,5 @@
+name: One space of indentation past the quote marker leaves a paragraph as written
+why: The author lined the paragraph up under the item. CommonMark takes the first space as part of the quote marker, finds one column of indentation, and reads the paragraph outside the list. Where the two disagree, the lines stay.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

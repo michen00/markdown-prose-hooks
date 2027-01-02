@@ -1,0 +1,5 @@
+name: Whitespace past the quote marker is indentation even outside ASCII
+why: An ideographic space is how Chinese and Japanese prose indents a paragraph, and a join would delete it.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged

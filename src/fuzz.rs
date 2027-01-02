@@ -105,6 +105,10 @@ pub const FRAGMENTS: &[&str] = &[
     ">",
     "   > indented marker",
     ">     indented code inside a quote",
+    // Indented past the marker by too little to be code, once by spaces and once
+    // by a separator that only Python calls whitespace.
+    ">   indented past the marker",
+    "> \u{1c}a separator past the marker",
     "> ```",
     "> <!-- quoted comment",
     "> <div>",
@@ -416,10 +420,11 @@ pub fn scenario(seed: u64) -> Scenario {
 mod tests {
     use super::*;
     use crate::label::is_speaker_prefix;
+    use crate::paragraph::is_container_structural_break;
     use crate::scan::{
         COMMENT_CLOSE, COMMENT_OPEN, IGNORE_BLOCK_END, IGNORE_BLOCK_START, IGNORE_DIRECTIVE,
         is_ignore_block_end, is_ignore_block_start, is_ignore_directive, is_list_line,
-        match_list_marker, match_opening_fence, match_opening_html_block,
+        match_blockquote, match_list_marker, match_opening_fence, match_opening_html_block,
         match_opening_html_literal_terminator, py_trim, split_blockquote_stack,
     };
     use crate::table::opens_table;
@@ -464,6 +469,18 @@ mod tests {
             "no quoted table opener"
         );
         assert!(has(|f| f.starts_with("> ")), "no blockquote");
+        let indented_past_a_marker = |by: char| {
+            FRAGMENTS.iter().any(|f| {
+                match_blockquote(f).is_some_and(|(_, rest)| {
+                    rest.starts_with(by) && !is_container_structural_break(rest)
+                })
+            })
+        };
+        assert!(indented_past_a_marker(' '), "no indented quoted line");
+        assert!(
+            indented_past_a_marker('\u{1c}'),
+            "no quoted line behind a separator"
+        );
         assert!(has(is_speaker_prefix), "no speaker prefix");
         assert!(has(is_ignore_directive), "no ignore directive");
         assert!(has(is_ignore_block_start), "no region opener");
@@ -573,10 +590,10 @@ mod tests {
     fn the_generator_assembles_a_multiline_directive() {
         // A run whose text is no fragment was assembled from separate draws,
         // which is the case the accumulating path has to survive. Counted over
-        // the range `the_generator_reaches_every_fragment` uses, with a margin,
-        // so a bank edit that makes assembly rare fails here.
+        // enough seeds that an edit which only renames them stays well above the
+        // floor, so a bank edit that makes assembly rare fails here.
         let mut assembled = 0;
-        for seed in 1..4000 {
+        for seed in 1..40_000 {
             let doc = document(seed);
             assembled += assembled_runs(&doc)
                 .iter()
@@ -584,7 +601,7 @@ mod tests {
                 .count();
         }
         assert!(
-            assembled >= 4,
+            assembled >= 24,
             "assembled {assembled} multi-line directives"
         );
     }

@@ -106,7 +106,9 @@ struct Paragraph<'a> {
     content_col: usize,
     /// Set from the directive armed when this paragraph opened, rather than read
     /// at flush time: the directive is spent by the line that opens the
-    /// paragraph, so by the time the paragraph ends the flag is already gone.
+    /// paragraph, so by the time the paragraph ends the flag is already gone. A
+    /// quoted paragraph is also exempt when its first line is indented past the
+    /// marker.
     exempt: bool,
     /// `(raw_line, post_prefix_content)`. The raw is needed because the
     /// label-row branch emits lines verbatim rather than joining their content.
@@ -423,7 +425,9 @@ pub fn unwrap_markdown_prose(text: &str) -> UnwrapResult {
                         first_content: rest,
                         last_eol: eol,
                         content_col: 0,
-                        exempt: armed,
+                        // One line cannot show whether its indentation past the
+                        // marker is a list item's, code's, or the author's own.
+                        exempt: armed || rest != py_trim_start(rest),
                         extras: Vec::new(),
                     });
                 }
@@ -514,8 +518,8 @@ impl<'a> Unwrapper<'a> {
         };
         // An exempt paragraph goes back exactly as it arrived, and neither
         // counter moves: a file whose only paragraph is exempt has to report as
-        // unchanged, or `--fail-on-change` would fail on a document the author
-        // already told the tool to leave alone.
+        // unchanged, or `--fail-on-change` would fail on a document the tool
+        // leaves alone.
         if paragraph.exempt {
             self.output.push_str(paragraph.first_line);
             for (raw, _) in &paragraph.extras {
@@ -805,6 +809,29 @@ mod tests {
         assert_eq!(result.content, "> one two\n");
         assert_eq!(result.paragraphs_unwrapped, 1);
         assert_eq!(result.line_breaks_removed, 1);
+    }
+
+    #[test]
+    fn an_indented_first_line_leaves_a_quoted_paragraph_alone() {
+        for text in [
+            ">  one\n> two\n",
+            ">   one\n>   two\n",
+            ">\tone\n>\ttwo\n",
+            ">  \tone\n>  \ttwo\n",
+            "> - a\n>\n>   one\n>   two\n",
+            ">> - a\n>>\n>>   one\n>>   two\n",
+            "- > - a\n  >\n  >   one\n  >   two\n",
+            // Whitespace to Python and not to `str::trim_start`.
+            "> \u{1c}one\n> two\n",
+            // A line with no marker continues the quoted paragraph.
+            ">   one\ntwo\nthree\n",
+        ] {
+            assert_eq!(content(text), text);
+        }
+        // Indentation before the marker, or under the first line, is not asked
+        // about.
+        assert_eq!(content("  > one\n  > two\n"), "  > one two\n");
+        assert_eq!(content("> one\n>   two\n"), "> one two\n");
     }
 
     #[test]

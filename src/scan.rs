@@ -869,6 +869,8 @@ mod tests {
         assert_eq!(match_blockquote("   > a"), Some(("   > ", "a")));
         assert_eq!(match_blockquote(">"), Some((">", "")));
         assert_eq!(match_blockquote(">  a"), Some(("> ", " a")));
+        assert_eq!(match_blockquote(">  \ta"), Some(("> ", " \ta")));
+        assert_eq!(match_blockquote(">\ta"), Some((">", "\ta")));
         assert_eq!(match_blockquote("    > a"), None);
         assert_eq!(match_blockquote("a"), None);
     }

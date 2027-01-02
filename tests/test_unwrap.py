@@ -26,6 +26,7 @@ from markdown_prose_hooks.unwrap import (
     _opens_table,
     _split_components,
     main,
+    match_blockquote,
     match_list_marker,
     unwrap_markdown_prose,
 )
@@ -374,6 +375,19 @@ def test_an_ordered_list_marker_is_ascii_digits_only() -> None:
     assert match_list_marker('1. x') == ('1. ', 3, 'x')
     assert match_list_marker('١. x') is None  # noqa: RUF001 -- ARABIC-INDIC ONE
     assert match_list_marker('१. x') is None  # DEVANAGARI ONE
+
+
+def test_a_blockquote_marker_takes_at_most_one_space() -> None:
+    """The rest keeps any further indentation, tabs included."""
+    assert match_blockquote('> a') == ('> ', 'a')
+    assert match_blockquote('>a') == ('>', 'a')
+    assert match_blockquote('   > a') == ('   > ', 'a')
+    assert match_blockquote('>') == ('>', '')
+    assert match_blockquote('>  a') == ('> ', ' a')
+    assert match_blockquote('>  \ta') == ('> ', ' \ta')
+    assert match_blockquote('>\ta') == ('>', '\ta')
+    assert match_blockquote('    > a') is None
+    assert match_blockquote('a') is None
 
 
 # Not corpus cases, because Prettier rewrites the structure of each of these and

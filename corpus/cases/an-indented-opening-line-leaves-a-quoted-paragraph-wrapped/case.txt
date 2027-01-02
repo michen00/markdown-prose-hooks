@@ -1,0 +1,5 @@
+name: A quoted paragraph whose first line is indented past the marker is left as written
+why: No list item is open here, but one line cannot show that. The first line answers for the whole paragraph, since joining only the lines under it would leave the paragraph in two pieces.
+paragraphs_unwrapped: 0
+line_breaks_removed: 0
+expected: unchanged
